@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: e59b20272962740a1b01da84d83cb96c
+timeCreated: 1501692018
+licenseType: Store
+ShaderImporter:
+  defaultTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 96484
+  packageName: MicroSplat - Tessellation and Parallax
+  packageVersion: 3.9.47
+  assetPath: Packages/com.jbooth.microsplat.tessellation/Samples~/Tessellation/MicroSplatData/MicroSplat_Base.shader
+  uploadId: 737150

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41915fe0237650f49a940c521cff6365, type: 3}
+  m_Name: LWIRProfile_VOxImager
+  m_EditorClassIdentifier: Assembly-CSharp::LWIRSensorProfile
+  sceneMaterial: {fileID: 2100000, guid: 741acdaa0368ed947a50c430410a5f82, type: 2}
+  sensorMaterial: {fileID: 2100000, guid: 21f64b7b99cd18347b14b93f76eed6aa, type: 2}
+  sensorWidth: 640
+  sensorHeight: 480
+  hfovDeg: 90
+  supersample: 2
+  fps: 25
+  displayWidth: 1920
+  displayHeight: 1024
+  displayHfovDeg: 70
+  displayVfovDeg: 56
+  psfSigmaPx: 0.6
+  netdMilliK: 35
+  fpnOffsetMilliK: 30
+  columnNoiseMilliK: 10
+  gainSigma: 0.003
+  badPixelFraction: 0.0005
+  bits: 14
+  tMinC: -50
+  countsPerKelvin: 64
+  backgroundTemperatureC: -30
+  agcMode: 0
+  agcLowPercentile: 2
+  agcHighPercentile: 99.8
+  agcMinSpanK: 4
+  agcSmoothing: 0.15
+  manualLevelC: 25
+  manualSpanK: 30
+  whiteHot: 1
+  palette: {fileID: 0}

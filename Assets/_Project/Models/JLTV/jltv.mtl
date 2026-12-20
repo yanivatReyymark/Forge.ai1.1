@@ -1,0 +1,38 @@
+# Blender 3.5.0 MTL File: 'test.blend'
+# www.blender.org
+
+newmtl jltv_back
+Ka 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 1
+map_Kd D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_back_BaseColor.png
+map_Ns D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_back_Roughness.png
+map_refl D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_back_Metallic.png
+map_Bump -bm 1.000000 D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_back_Normal.png
+
+newmtl jltv_main
+Ka 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 1
+map_Kd D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_main_BaseColor.png
+map_Ns D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_main_Roughness.png
+map_refl D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_main_Metallic.png
+map_Bump -bm 1.000000 D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_main_Normal.png
+
+newmtl jltv_wheel
+Ka 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 1
+map_Kd D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_wheel_BaseColor.png
+map_Ns D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_wheel_Roughness.png
+map_refl D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_wheel_Metallic.png
+map_Bump -bm 1.000000 D:/3D_modelling/esercito italiano/mezzi terra/JLTV/Texture/jltv_jltv_wheel_Normal.png

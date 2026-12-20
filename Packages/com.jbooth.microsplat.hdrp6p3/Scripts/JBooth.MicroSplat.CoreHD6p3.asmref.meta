@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 27dafa1a24b82eb449b7cb21f6b29f03
+AssemblyDefinitionReferenceImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 344008
+  packageName: MicroSplat - HDRP for Unity 6.3
+  packageVersion: 1.0
+  assetPath: Packages/com.jbooth.microsplat.hdrp6p3/Scripts/JBooth.MicroSplat.CoreHD6p3.asmref
+  uploadId: 816832

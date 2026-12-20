@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 6f64779b846d37845b5a0eb153accaf8
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 344008
+  packageName: MicroSplat - HDRP for Unity 6.3
+  packageVersion: 1.0
+  assetPath: Packages/com.jbooth.microsplat.hdrp6p3/Scripts/Editor/fragments/HDRP6p3/microsplat_template_hdrp6p3_passshadow.txt
+  uploadId: 816832

@@ -1,0 +1,54 @@
+folder,used_mb,unused_mb
+"Assets",0.0,0.0
+"Assets/_Project/Editor",0.2,0.0
+"Assets/_Project/Materials",0.0,32.1
+"Assets/_Project/Materials/_URP_Backup",0.0,0.0
+"Assets/_Project/Materials/Ground072_1K-JPG",0.0,9.9
+"Assets/_Project/Materials/pea-gravel-unity 1",0.0,26.2
+"Assets/_Project/Materials/Road007_1K-JPG",0.0,6.2
+"Assets/_Project/Models/JLTV",63.5,85.0
+"Assets/_Project/Models/Truck_LowPoly",1.9,12.8
+"Assets/_Project/Prefabs",0.0,0.0
+"Assets/_Project/Prefabs/Network",0.6,0.2
+"Assets/_Project/Scenes",0.5,0.0
+"Assets/_Project/Scripts/Camera",0.1,0.1
+"Assets/_Project/Scripts/Editor",0.1,0.0
+"Assets/_Project/Scripts/Entities",0.0,0.0
+"Assets/_Project/Scripts/Network",0.1,0.0
+"Assets/_Project/Scripts/Physics",0.0,0.0
+"Assets/_Project/Scripts/Player",0.0,0.0
+"Assets/_Project/Scripts/Replay",0.0,0.0
+"Assets/_Project/Scripts/Sensors",0.0,0.0
+"Assets/_Project/Scripts/ThirdParty",0.0,0.0
+"Assets/_Project/Scripts/UI",0.1,0.0
+"Assets/_Project/Scripts/Utility",0.0,0.0
+"Assets/_Project/Settings",0.0,0.0
+"Assets/_Project/Settings/LWIR",0.0,0.0
+"Assets/_Project/Settings/ThermalBoxes",0.0,0.1
+"Assets/_Project/Settings/ThermalPalettes",0.0,0.0
+"Assets/_Project/Shaders",0.0,0.0
+"Assets/_Project/Textures/ThermalPalettes",0.0,0.0
+"Assets/_Project/UI",1.7,0.0
+"Assets/_Project/UI/Icons",0.0,0.0
+"Assets/Ezereal Assets/Ezereal Car Controller",0.7,39.6
+"Assets/HDRPDefaultResources",0.1,0.0
+"Assets/MicrosplatFeatures",0.0,0.0
+"Assets/MicrosplatFeatures/Editor",0.0,0.0
+"Assets/MicrosplatFeatures/Runtime",0.0,0.0
+"Assets/Reyymark",0.0,0.0
+"Assets/Reyymark/LiDAR",0.0,0.1
+"Assets/Reyymark/UsefulScripts",0.0,0.0
+"Assets/Ros2ForUnity",0.0,0.0
+"Assets/Ros2ForUnity/Plugins",43.4,0.0
+"Assets/Ros2ForUnity/Scripts",0.1,0.0
+"Assets/RTS_24",0.0,0.2
+"Assets/RTS_24/DemoScene",0.0,0.0
+"Assets/RTS_24/Materials",0.0,0.1
+"Assets/RTS_24/Meshes",0.5,1.0
+"Assets/RTS_24/Prefabs",0.0,0.0
+"Assets/RTS_24/Textures",132.2,36.1
+"Assets/Settings/Resources",0.0,0.0
+"Assets/TextMesh Pro/Fonts",0.3,0.0
+"Assets/TextMesh Pro/Resources",1.1,0.0
+"Assets/TextMesh Pro/Shaders",0.1,1.1
+"Assets/TextMesh Pro/Sprites",0.1,0.0

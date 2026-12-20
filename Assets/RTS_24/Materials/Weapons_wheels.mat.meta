@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 4a73b82e59d8966498f772f4feda82d9
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 152778
+  packageName: RTS.24 - Armoured 4X4
+  packageVersion: 1.0
+  assetPath: Assets/RTS_24/Materials/Weapons_wheels.mat
+  uploadId: 657210

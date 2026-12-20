@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 14a29eb46f3c34620b45d94d8ea99603
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 280884
+  packageName: MicroSplat - HDRP for Unity 6
+  packageVersion: 1.04
+  assetPath: Packages/com.jbooth.microsplat.hdrp6/Samples~/HDRP2023/MicroSplatData/MicroSplat_Base.shader
+  uploadId: 730865

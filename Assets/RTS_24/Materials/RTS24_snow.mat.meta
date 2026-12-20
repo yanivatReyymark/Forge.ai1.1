@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: a1e18a9aa0e426f4e91b69db77d9bd0e
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 152778
+  packageName: RTS.24 - Armoured 4X4
+  packageVersion: 1.0
+  assetPath: Assets/RTS_24/Materials/RTS24_snow.mat
+  uploadId: 657210

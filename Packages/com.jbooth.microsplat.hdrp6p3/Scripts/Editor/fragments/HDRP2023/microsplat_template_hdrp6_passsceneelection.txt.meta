@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: d9d673068b454f6499933933ed272332
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 280884
+  packageName: MicroSplat - HDRP for Unity 6
+  packageVersion: 1.04
+  assetPath: Packages/com.jbooth.microsplat.hdrp6p3/Scripts/Editor/fragments/HDRP2023/microsplat_template_hdrp6_passsceneelection.txt
+  uploadId: 730865

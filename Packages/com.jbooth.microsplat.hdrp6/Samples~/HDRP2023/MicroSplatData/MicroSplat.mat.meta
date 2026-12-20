@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: db796c1ff2b454eddb4c21fe0630d6fc
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 280884
+  packageName: MicroSplat - HDRP for Unity 6
+  packageVersion: 1.04
+  assetPath: Packages/com.jbooth.microsplat.hdrp6/Samples~/HDRP2023/MicroSplatData/MicroSplat.mat
+  uploadId: 730865

@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 477b7ac86cd1a4ee09126d6cc6172def
+PackageManifestImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 96484
+  packageName: MicroSplat - Tessellation and Parallax
+  packageVersion: 3.9.47
+  assetPath: Packages/com.jbooth.microsplat.tessellation/package.json
+  uploadId: 737150

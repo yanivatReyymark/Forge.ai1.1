@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 5c4c6aaeb86154dc9b3ed68eeba80ef6
+timeCreated: 1551502859
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 96484
+  packageName: MicroSplat - Tessellation and Parallax
+  packageVersion: 3.9.47
+  assetPath: Packages/com.jbooth.microsplat.tessellation/Samples~/Tessellation/MicroSplatData/MicroSplat_keywords.asset
+  uploadId: 737150

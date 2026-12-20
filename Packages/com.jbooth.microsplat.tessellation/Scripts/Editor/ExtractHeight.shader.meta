@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 5db7d3ad4fc4e466b90bded5b823fd20
+timeCreated: 1503023234
+licenseType: Store
+ShaderImporter:
+  defaultTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 96484
+  packageName: MicroSplat - Tessellation and Parallax
+  packageVersion: 3.9.47
+  assetPath: Packages/com.jbooth.microsplat.tessellation/Scripts/Editor/ExtractHeight.shader
+  uploadId: 737150

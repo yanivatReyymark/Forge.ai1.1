@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: f9f722e4b3d3e8748aebd950b0e48377
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 280884
+  packageName: MicroSplat - HDRP for Unity 6
+  packageVersion: 1.04
+  assetPath: Packages/com.jbooth.microsplat.hdrp6p3/Scripts/Editor/fragments/HDRP2023/microsplat_template_hdrp6_passgbuffer.txt
+  uploadId: 730865

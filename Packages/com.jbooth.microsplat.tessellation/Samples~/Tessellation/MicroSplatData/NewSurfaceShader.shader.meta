@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 4d37eeecfc7f24e12a9075b259d2ed36
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 96484
+  packageName: MicroSplat - Tessellation and Parallax
+  packageVersion: 3.9.47
+  assetPath: Packages/com.jbooth.microsplat.tessellation/Samples~/Tessellation/MicroSplatData/NewSurfaceShader.shader
+  uploadId: 737150

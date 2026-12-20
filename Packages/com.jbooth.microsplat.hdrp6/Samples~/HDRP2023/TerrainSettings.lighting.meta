@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 015d4e6cdb2fa433e9b65cb44f4cf786
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 280884
+  packageName: MicroSplat - HDRP for Unity 6
+  packageVersion: 1.04
+  assetPath: Packages/com.jbooth.microsplat.hdrp6/Samples~/HDRP2023/TerrainSettings.lighting
+  uploadId: 730865

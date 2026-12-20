@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: 133e8df70167d434d97c42c6d016279c
+AssetOrigin:
+  serializedVersion: 1
+  productId: 280884
+  packageName: MicroSplat - HDRP for Unity 6
+  packageVersion: 1.04
+  assetPath: Packages/com.jbooth.microsplat.hdrp6/Scripts/Editor/UnityHDRP2023RenderLoopAdapter.cs
+  uploadId: 730865
