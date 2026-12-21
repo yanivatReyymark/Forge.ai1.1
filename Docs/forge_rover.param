@@ -1,0 +1,16 @@
+# ArduRover parameters for the Forge RTS24 Truck (3500 kg, 2.6 m wheelbase, 30 deg max steer).
+# Mission Planner: CONFIG > Full Parameter List > Load from file > Write Params.
+# Forge must be in Play with SITL connected, or the write times out (ArduPilot is lockstepped to Forge).
+#
+# Minimum turn radius = 2.6 / tan(30 deg) = 4.5 m. At 2 m/s cruise, full lock gives ~0.44 rad/s.
+TURN_RADIUS,4.5
+# Steering feed-forward ~ 1 / (max turn rate at full lock, rad/s). The 0.2 default asked for ~11 % lock.
+ATC_STR_RAT_FF,2.2
+ATC_STR_RAT_MAX,25
+WP_RADIUS,3
+# Forge drives throttle as a speed command: 100 % = ardupilotFullThrottleSpeed (config.json, 10 m/s).
+# CRUISE_THROTTLE ~ 100 x CRUISE_SPEED / 10 (measured: 2 m/s holds at 14-16 %, ground drag).
+CRUISE_SPEED,2
+CRUISE_THROTTLE,15
+# Disarmed = no PWM (SITL still sends trim - see the bridge notes; harmless to keep set).
+MOT_SAFE_DISARM,1

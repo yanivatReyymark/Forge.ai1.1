@@ -57,7 +57,16 @@ public class ArduPilotBridge : MonoBehaviour
     private const int ThrottleChannel = 2;              // channel 3
 
     private const float ReplyTimeout = 1.0f;            // s after a reply with no next frame -> fault
-    private const float PeerReleaseTimeout = 3.0f;      // s of silence from the locked peer -> accept a new one
+    // ArduPilot sends its first frame or two and then stops for well over a second while it boots
+    // (parameters, EEPROM, sensor init) - wall time, not sim time. A 1 s timeout faulted every
+    // second SITL start on frame 1. The short timeout applies once the session is under way.
+    private const float StartupReplyTimeout = 30.0f;
+    private const double StartupSimTime = 5.0;          // s of sim time covered by the startup timeout
+    private const float PeerReleaseTimeout = 3.0f;
+    private const float HoldSpeed = 0.5f;               // m/s: neutral throttle below this holds the vehicle braked
+    // Effort per unit of speed error, as a fraction of full throttle: 4 means a quarter of the
+    // full-throttle speed short of the command is already full torque.
+    private const float MotorGain = 4f;      // s of silence from the locked peer -> accept a new one
     private const int MaxFramesPerRender = 8;           // catch-up cap per rendered frame
     private const double CatchUpBudget = 0.010;         // s of wall time per rendered frame spent catching up
     private const double MaxLag = 0.5;                  // s behind real time before we stop trying to catch up
@@ -93,6 +102,21 @@ public class ArduPilotBridge : MonoBehaviour
     public static string SitlArguments { get; private set; } = "";
 
     public static bool SavedChoice => PlayerPrefs.GetInt(Pref, 0) != 0;
+
+    private static bool? _pendingDriveRequest;
+
+    /// <summary>
+    /// The F7 switch, for editor tooling and automated test runs (applied on the next Update and
+    /// logged as a remote change). Operators use F7.
+    /// </summary>
+    public static void RequestDriveEnabled(bool enabled) => _pendingDriveRequest = enabled;
+
+    /// <summary>Operator resume after a fault, for editor tooling (same as the Resume button).</summary>
+    public static void RequestResume()
+    {
+        var bridge = FindFirstObjectByType<ArduPilotBridge>();
+        if (bridge != null && bridge.Faulted) bridge.Resume();
+    }
 
     public static void SetSessionEnabled(bool enabled)
     {
@@ -135,7 +159,7 @@ public class ArduPilotBridge : MonoBehaviour
     private Rigidbody _body;
     private bool _engaged;                          // lockstep owns physics
     private double _simTime;                        // ArduPilot timestamp, s
-    private double _engageWall, _engageSim;         // real-time baseline
+    private double _engageWall, _engageSim, _sessionStartSim;         // real-time baseline
     private double _nextCommandTime;
     private double _lastReplyWall = -1;
     private bool _driveEnabled;                     // F7
@@ -192,12 +216,19 @@ public class ArduPilotBridge : MonoBehaviour
             _driveEnabled = !_driveEnabled;
             LogEvent(_driveEnabled ? "drive enabled by operator (F7)" : "drive inhibited by operator (F7)");
         }
+        if (_pendingDriveRequest.HasValue)
+        {
+            _driveEnabled = _pendingDriveRequest.Value;
+            _pendingDriveRequest = null;
+            LogEvent(_driveEnabled ? "drive enabled remotely (tooling)" : "drive inhibited remotely (tooling)");
+        }
 
         if (_car == null) FindVehicle();
 
         // Timeout: we replied and SITL never sent the next frame.
-        if (_engaged && !Faulted && _lastReplyWall >= 0 && Wall - _lastReplyWall > ReplyTimeout)
-            RaiseFault($"timeout: no frame for {ReplyTimeout:F1} s after reply to frame {_lastStepFrame}");
+        float timeout = _simTime - _sessionStartSim < StartupSimTime ? StartupReplyTimeout : ReplyTimeout;
+        if (_engaged && !Faulted && _lastReplyWall >= 0 && Wall - _lastReplyWall > timeout)
+            RaiseFault($"timeout: no frame for {timeout:F1} s after reply to frame {_lastStepFrame}");
 
         if (Faulted && !_faultHandled) OnFault();
 
@@ -268,7 +299,7 @@ public class ArduPilotBridge : MonoBehaviour
         _car.SetCurrentHandbrakeValue(0f); // a handbrake held from the keyboard would stay on: input is now ignored
         lock (_lock)                    // arming state of the frame about to be stepped, so the log is right from row one
             if (_pendingPacket != null) _armed = Valid(BitConverter.ToUInt16(_pendingPacket, 8 + ThrottleChannel * 2));
-        _engageWall = Wall; _engageSim = _simTime;
+        _engageWall = Wall; _engageSim = _simTime; _sessionStartSim = _simTime;
         _nextCommandTime = _simTime;
         _accelWorld = Vector3.zero;
         OpenLog();
@@ -292,7 +323,7 @@ public class ArduPilotBridge : MonoBehaviour
         if (restarted)
         {
             // Spec: on reset/restart clear caches, sim time and IMU history, and realign.
-            _simTime = 0; _engageWall = Wall; _engageSim = 0; _nextCommandTime = 0;
+            _simTime = 0; _engageWall = Wall; _engageSim = 0; _sessionStartSim = 0; _nextCommandTime = 0;
             _accelWorld = Vector3.zero; _haveCommand = false;
             LogEvent("SITL restarted (frame counter went back) - sim time and IMU history reset");
             Debug.Log("[ArduPilot] SITL restarted - sim time and IMU history reset.");
@@ -388,18 +419,39 @@ public class ArduPilotBridge : MonoBehaviour
         // steer angle is also positive to the right.
         _car.SetTargetSteerAngle(steer * _car.maxSteerAngle);
 
-        // Rover throttle is signed. Against the direction of travel it means "slow down" - brake -
-        // and only once stopped does it mean "go the other way".
+        // Throttle is a SPEED command, not a pedal. ArduPilot's speed controller assumes the rover
+        // behaves like an electric drive: a fixed throttle settles at a fixed speed (its feed-forward
+        // is CRUISE_THROTTLE at CRUISE_SPEED). Ezereal maps input to engine torque instead, so any
+        // positive throttle keeps accelerating - the first runs overshot a 2 m/s cruise to 3.6 m/s
+        // and held 2 m/s on 0-2 % throttle. This emulates a motor with back-EMF: effort is
+        // proportional to (throttle - speed / full-throttle speed). It pushes while slower than the
+        // commanded speed, fades to zero at it, and brakes (regeneration) when faster.
+        float vFull = ArduPilotConfig.FullThrottleSpeed;
+        float effort = Mathf.Clamp((throttle - speed / vFull) * MotorGain, -1f, 1f);
+
         float accel = 0f, brake = 0f;
-        if (throttle > 0f)
+        if (throttle == 0f && Mathf.Abs(speed) < HoldSpeed)
         {
-            if (speed < -0.2f) brake = throttle;
-            else { _car.SetGear(AutomaticGears.Drive); accel = throttle; }
+            // Neutral and (nearly) stopped: hold. ArduPilot brings the rover to rest and then
+            // outputs zero - "stay here". A free-rolling WheelCollider has no creep or drag to keep
+            // it there: the first GUIDED test stopped at its point and then rolled ~10 m downhill
+            // into a building.
+            brake = 1f;
         }
-        else if (throttle < 0f)
+        else if (speed > 0.2f)                       // rolling forward
         {
-            if (speed > 0.2f) brake = -throttle;
-            else { _car.SetGear(AutomaticGears.Reverse); accel = -throttle; }   // Ezereal reverse is on/off
+            if (effort >= 0f) { _car.SetGear(AutomaticGears.Drive); accel = effort; }
+            else brake = -effort;
+        }
+        else if (speed < -0.2f)                      // rolling backward
+        {
+            if (effort <= 0f) { _car.SetGear(AutomaticGears.Reverse); accel = -effort; }
+            else brake = effort;
+        }
+        else                                         // about stopped: the sign of the command picks the gear
+        {
+            if (throttle > 0f) { _car.SetGear(AutomaticGears.Drive); accel = Mathf.Max(effort, 0f); }
+            else if (throttle < 0f) { _car.SetGear(AutomaticGears.Reverse); accel = Mathf.Max(-effort, 0f); }
         }
 
         _car.SetCurrentAccelerationValue(accel);
@@ -864,9 +916,15 @@ public static class ArduPilotConfig
 
     private static bool _loaded;
     private static float _stateHz = DefaultHz, _commandHz = DefaultHz;
+    public const float DefaultFullThrottleSpeed = 10f;
+    private static float _fullThrottleSpeed = DefaultFullThrottleSpeed;
 
     public static float StateHz { get { Load(); return _stateHz; } }
     public static float CommandHz { get { Load(); return _commandHz; } }
+
+    /// <summary>Steady speed at full throttle, m/s ("ardupilotFullThrottleSpeed"). Set ArduPilot's
+    /// CRUISE_THROTTLE to 100 x CRUISE_SPEED / this.</summary>
+    public static float FullThrottleSpeed { get { Load(); return _fullThrottleSpeed; } }
 
     private static void Load()
     {
@@ -887,11 +945,12 @@ public static class ArduPilotConfig
                 {
                     if (data.ardupilotStateHz > 0) _stateHz = Mathf.Clamp(data.ardupilotStateHz, 1f, 1000f);
                     if (data.ardupilotCommandHz > 0) _commandHz = Mathf.Clamp(data.ardupilotCommandHz, 1f, 1000f);
+                    if (data.ardupilotFullThrottleSpeed > 0) _fullThrottleSpeed = Mathf.Clamp(data.ardupilotFullThrottleSpeed, 0.5f, 50f);
                 }
             }
             catch (Exception e) { Debug.LogWarning($"[ArduPilotConfig] Failed to parse {path}: {e.Message}"); }
         }
-        Debug.Log($"[ArduPilotConfig] lockstep {_stateHz} Hz, commands {_commandHz} Hz ({(File.Exists(path) ? path : "defaults")}).");
+        Debug.Log($"[ArduPilotConfig] lockstep {_stateHz} Hz, commands {_commandHz} Hz, full throttle = {_fullThrottleSpeed} m/s ({(File.Exists(path) ? path : "defaults")}).");
     }
 
     [Serializable]
@@ -900,8 +959,9 @@ public static class ArduPilotConfig
         // -1 = key absent (JsonUtility keeps the initialiser).
         public float ardupilotStateHz = -1;
         public float ardupilotCommandHz = -1;
+        public float ardupilotFullThrottleSpeed = -1;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void Reset() { _loaded = false; _stateHz = DefaultHz; _commandHz = DefaultHz; }
+    private static void Reset() { _loaded = false; _stateHz = DefaultHz; _commandHz = DefaultHz; _fullThrottleSpeed = DefaultFullThrottleSpeed; }
 }

@@ -1,1 +1,1 @@
-{ "physicsFps": 200, "ros2Enabled": 1, "ardupilotStateHz": 60, "ardupilotCommandHz": 60 }
+{ "physicsFps": 200, "ros2Enabled": 1, "ardupilotStateHz": 100, "ardupilotCommandHz": 60, "ardupilotFullThrottleSpeed": 10 }
