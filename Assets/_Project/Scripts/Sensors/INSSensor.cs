@@ -46,6 +46,7 @@ public class INSSensor : MonoBehaviour, ISensor
 
     // ROS2
     private ROS2Node _ros2Node;
+    private bool _tracedFirstPublish;
     private IPublisher<geometry_msgs.msg.PoseStamped> _posePublisher;
 
 
@@ -71,7 +72,9 @@ public class INSSensor : MonoBehaviour, ISensor
             return;
 
         var qos = new QualityOfServiceProfile(QosPresetProfile.SENSOR_DATA);
+        Ros2Trace.Mark("CreatePublisher /imu/pose ...");
         _posePublisher = _ros2Node.CreatePublisher<geometry_msgs.msg.PoseStamped>("/imu/pose", qos);
+        Ros2Trace.Mark("CreatePublisher /imu/pose done");
     }
 
     private void InitializeUdp()
@@ -251,7 +254,9 @@ public class INSSensor : MonoBehaviour, ISensor
             msg.Pose.Orientation.Z = -qUnity.y;
             msg.Pose.Orientation.W = qUnity.w;
 
+            if (!_tracedFirstPublish) Ros2Trace.Mark("Publish /imu/pose (first) ...");
             _posePublisher.Publish(msg);
+            if (!_tracedFirstPublish) { Ros2Trace.Mark("Publish /imu/pose (first) done"); _tracedFirstPublish = true; }
         }
     }
 

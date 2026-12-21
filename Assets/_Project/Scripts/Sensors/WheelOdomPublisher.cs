@@ -10,6 +10,7 @@ public class WheelOdomPublisher : MonoBehaviour
     [SerializeField] private OdometerSensor rearRightOdometer;
 
     private static ROS2Node ros2Node;
+    private bool tracedFirstPublish;
 
     private Publisher<wheel_msgs.msg.WheelOdom> publisher;
     private wheel_msgs.msg.WheelOdom msg;
@@ -31,7 +32,9 @@ public class WheelOdomPublisher : MonoBehaviour
         qos.SetDurability(DurabilityPolicy.QOS_POLICY_DURABILITY_VOLATILE);
         qos.SetHistory(HistoryPolicy.QOS_POLICY_HISTORY_KEEP_LAST, 1);
 
+        Ros2Trace.Mark("CreatePublisher /wheel_odom ...");
         publisher = ros2Node.CreatePublisher<wheel_msgs.msg.WheelOdom>("/wheel_odom", qos);
+        Ros2Trace.Mark("CreatePublisher /wheel_odom done");
 
         msg = new wheel_msgs.msg.WheelOdom();
         msg.Header.Frame_id = "base_link";
@@ -65,12 +68,16 @@ public class WheelOdomPublisher : MonoBehaviour
         msg.Position[2] = cachedPositions[2];
         msg.Position[3] = cachedPositions[3];
 
+        bool first = !tracedFirstPublish;
+        if (first) Ros2Trace.Mark("WheelOdom clock + first Publish ...");
+
         builtin_interfaces.msg.Time timestamp = new builtin_interfaces.msg.Time();
         ros2Node.clock.UpdateROSClockTime(timestamp);
         msg.Header.Stamp = timestamp;
 
-
         publisher.Publish(msg);
+
+        if (first) { Ros2Trace.Mark("WheelOdom first Publish done"); tracedFirstPublish = true; }
     }
 
     private void OnDestroy()

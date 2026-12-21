@@ -254,3 +254,7 @@ Build/Win64/*
 /Assets/RTS_24/Meshes/RTS24_green.FBX.meta
 /Assets/_Project/Models/JLTV/Textures/jltv_jltv_back_Height.png
 /Assets/_Project/Models/JLTV/Textures/jltv_jltv_back_Height.png.meta
+
+# Recovery leftovers and logs copied in for diagnosis.
+[Aa]ssets/_Recovery.meta
+Docs/*.log

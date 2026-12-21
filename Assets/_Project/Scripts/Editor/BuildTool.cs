@@ -60,6 +60,15 @@ public static class BuildTool
 
         if (summary.result == BuildResult.Succeeded)
         {
+            // The player reads config.json from next to the exe (PhysicsConfig, Ros2Config). The
+            // Editor reads Build/Win64/config.json, so that file is the one source - copy it, or a
+            // build silently runs with ROS 2 off and physics at the project default.
+            const string configSource = "Build/Win64/config.json";
+            if (File.Exists(configSource))
+                File.Copy(configSource, Path.Combine(folder, "config.json"), true);
+            else
+                Debug.LogWarning($"[BuildTool] {configSource} not found - the build has no config.json.");
+
             Debug.Log($"[BuildTool] Built {exePath} " +
                       $"({summary.totalSize / (1024f * 1024f):F1} MB, {summary.totalTime:mm\\:ss}). " +
                       $"Scenes: {string.Join(", ", scenes.Select(Path.GetFileNameWithoutExtension))}");

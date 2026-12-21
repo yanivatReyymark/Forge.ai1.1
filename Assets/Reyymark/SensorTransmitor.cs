@@ -79,7 +79,9 @@ namespace LiDAR
             qos.SetDurability(DurabilityPolicy.QOS_POLICY_DURABILITY_VOLATILE);
             qos.SetHistory(HistoryPolicy.QOS_POLICY_HISTORY_KEEP_LAST, 5);
 
+            Ros2Trace.Mark($"CreatePublisher /sensors_output/lidar_pointcloud ({name}) ...");
             pcPublisher = ros2Node.CreatePublisher<sensor_msgs.msg.PointCloud2>("/sensors_output/lidar_pointcloud");
+            Ros2Trace.Mark($"CreatePublisher /sensors_output/lidar_pointcloud ({name}) done");
         }
 
         public void ReciveDistances(NativeArray<int> distances, int sequencesCount, float sectionAzimuteStart, float sectionAzimuteEnd, uint requestTime, Stopwatch stopwatch)

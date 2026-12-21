@@ -152,8 +152,22 @@ namespace Ezereal
             netTruck = GetComponentInParent<NetTruck>();
         }
 
+        /// <summary>Forge: start the engine if it is off (used when an autopilot takes the vehicle).</summary>
+        public void EnsureStarted()
+        {
+            if (isStarted) return;
+            bool clock = externalClock;
+            externalClock = false;
+            OnStartCar();
+            externalClock = clock;
+        }
+
         void OnStartCar()
         {
+            // Forge: Alt is also half of Alt+Tab. While ArduPilot owns the vehicle, switching to
+            // another window must not switch the engine off under the autopilot.
+            if (externalClock) return;
+
             isStarted = !isStarted;
 
             if (isStarted)
@@ -196,7 +210,7 @@ namespace Ezereal
 
         void OnAccelerate(InputValue accelerationValue)
         {
-            if (!isRemoted)
+            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetCurrentAccelerationValue(accelerationValue.Get<float>());
             //Debug.Log("Acceleration: " + currentAccelerationValue.ToString());
         }
@@ -253,7 +267,9 @@ namespace Ezereal
                 {
                     if (currentAccelerationValue > 0f && currentSpeed > -maxReverseSpeed)
                     {
-                        currentAccelerationValue = 1; //Invert Acceleration value
+                        // Stock: reverse is on/off at full power. Forge: an autopilot's reverse throttle is
+                        // proportional, so keep its value under an external clock.
+                        if (!externalClock) currentAccelerationValue = 1; //Invert Acceleration value
 
                         if (driveType == DriveTypes.RWD)
                         {
@@ -289,7 +305,7 @@ namespace Ezereal
 
         void OnBrake(InputValue brakeValue)
         {
-            if (!isRemoted)
+            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetCurrentBrakeValue(brakeValue.Get<float>());
         }
 
@@ -334,7 +350,7 @@ namespace Ezereal
 
         void OnHandbrake(InputValue handbrakeValue)
         {
-            if (!isRemoted)
+            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetCurrentHandbrakeValue(handbrakeValue.Get<float>());
         }
 
@@ -393,7 +409,7 @@ namespace Ezereal
 
         void OnSteer(InputValue turnValue)
         {
-            if (!isRemoted)
+            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetTargetSteerAngle(turnValue.Get<float>() * maxSteerAngle);
         }
 
@@ -402,11 +418,25 @@ namespace Ezereal
             targetSteerAngle = value;
         }
 
+        /// <summary>
+        /// Forge: set by an autopilot bridge (ArduPilotBridge). The wheels then take exactly the
+        /// commanded angle - no speed-based reduction and no smoothing lag. An autopilot shapes its
+        /// own steering, and a hidden filter between it and the wheels makes its tuning wrong.
+        /// </summary>
+        [System.NonSerialized] public bool directSteering;
+
         void Steering()
         {
-            float adjustedspeedFactor = Mathf.InverseLerp(20, maxForwardSpeed, currentSpeed); //minimum speed affecting steerAngle is 20
-            float adjustedTurnAngle = targetSteerAngle * (1 - adjustedspeedFactor); //based on current speed.
-            currentSteerAngle = Mathf.Lerp(currentSteerAngle, adjustedTurnAngle, Time.deltaTime * steeringSpeed);
+            if (directSteering)
+            {
+                currentSteerAngle = Mathf.Clamp(targetSteerAngle, -maxSteerAngle, maxSteerAngle);
+            }
+            else
+            {
+                float adjustedspeedFactor = Mathf.InverseLerp(20, maxForwardSpeed, currentSpeed); //minimum speed affecting steerAngle is 20
+                float adjustedTurnAngle = targetSteerAngle * (1 - adjustedspeedFactor); //based on current speed.
+                currentSteerAngle = Mathf.Lerp(currentSteerAngle, adjustedTurnAngle, _stepDt * steeringSpeed);
+            }
 
             frontLeftWheelCollider.steerAngle = currentSteerAngle;
             frontRightWheelCollider.steerAngle = currentSteerAngle;
@@ -434,9 +464,9 @@ namespace Ezereal
                 if (currentAccelerationValue == 0 && currentBrakeValue == 0 && currentHandbrakeValue == 0)
                 {
 #if UNITY_6000_0_OR_NEWER
-                    vehicleRB.linearVelocity = Vector3.Lerp(vehicleRB.linearVelocity, Vector3.zero, Time.deltaTime * decelerationSpeed);
+                    vehicleRB.linearVelocity = Vector3.Lerp(vehicleRB.linearVelocity, Vector3.zero, _stepDt * decelerationSpeed);
 #else
-                    vehicleRB.velocity = Vector3.Lerp(vehicleRB.velocity, Vector3.zero, Time.deltaTime * decelerationSpeed);
+                    vehicleRB.velocity = Vector3.Lerp(vehicleRB.velocity, Vector3.zero, _stepDt * decelerationSpeed);
 #endif
                 }
             }
@@ -444,13 +474,13 @@ namespace Ezereal
 
         void OnDownShift()
         {
-            if(!isRemoted)
+            if (!isRemoted && !externalClock)
                 SetGear(currentGear - 1);
         }
 
         void OnUpShift()
         {
-            if (!isRemoted)
+            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetGear(currentGear + 1);
         }
 
@@ -506,6 +536,33 @@ namespace Ezereal
                 netTruck.SubmitTruckInput(currentState, netTruck.GetComponent<NetworkObject>().OwnerClientId);
                 return;
             }
+
+            // Forge: under an external physics clock (ArduPilot hard lockstep) the bridge calls
+            // StepControls once per physics substep instead, so controls advance with sim time.
+            if (externalClock) return;
+
+            StepBody(Time.deltaTime);
+        }
+
+        /// <summary>
+        /// Forge: set by ArduPilotBridge while it owns the physics clock. FixedUpdate then does nothing
+        /// and the bridge calls <see cref="StepControls"/> right before every Physics.Simulate, so
+        /// torques, braking and the speed reading follow simulation time, not wall time.
+        /// </summary>
+        [System.NonSerialized] public bool externalClock;
+
+        private float _stepDt = 0.02f;
+
+        /// <summary>Forge: one control update of <paramref name="dt"/> seconds (see externalClock).</summary>
+        public void StepControls(float dt)
+        {
+            if (isController) return;
+            StepBody(dt);
+        }
+
+        private void StepBody(float dt)
+        {
+            _stepDt = dt;
 
             Acceleration();
 

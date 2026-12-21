@@ -75,7 +75,33 @@ public class SimulationScheduler : MonoBehaviour
         OnSubmittingSendingData?.Invoke();
         subbmitionDataEndSignal.Set();
 
-        StepPhysics(Time.deltaTime);
+        // An external owner (the ArduPilot bridge in hard lockstep) decides when and by how much
+        // physics advances. It returns false when it is not driving the clock this frame.
+        if (PhysicsOwner == null || !PhysicsOwner(Time.deltaTime))
+            StepPhysics(Time.deltaTime);
+    }
+
+    /// <summary>
+    /// Hands the physics clock to someone else. Return true from the callback when it has stepped
+    /// physics itself (or deliberately paused it) this frame; false to let the scheduler step as usual.
+    /// </summary>
+    public static Func<float, bool> PhysicsOwner;
+
+    /// <summary>
+    /// Advances physics by exactly <paramref name="seconds"/>, in equal substeps no longer than
+    /// Time.fixedDeltaTime - so an external clock gets the same per-step size the wheels are tuned for.
+    /// </summary>
+    public static void Simulate(double seconds, Action<float> beforeEachStep = null)
+    {
+        if (seconds <= 0) return;
+        double fixedStep = Math.Max(Time.fixedDeltaTime, 0.001f);
+        int n = Math.Max(1, (int)Math.Ceiling(seconds / fixedStep - 1e-6));
+        float step = (float)(seconds / n);
+        for (int i = 0; i < n; i++)
+        {
+            beforeEachStep?.Invoke(step);
+            Physics.Simulate(step);
+        }
     }
 
     /// <summary>

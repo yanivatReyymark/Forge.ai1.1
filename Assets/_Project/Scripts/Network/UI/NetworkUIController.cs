@@ -60,6 +60,10 @@ public class NetworkUIController : MonoBehaviour
     private bool launching;
 
     private const string LastMapPref = "Forge.LastMap";
+    private const string Ros2Pref = "Forge.Ros2Enabled";
+
+    private bool ros2On;
+    private TMPro.TMP_Text ros2Label;
 
     /// <summary>
     /// True when this entry screen lives in the lobby, which owns the rig and loads maps on Launch.
@@ -80,6 +84,7 @@ public class NetworkUIController : MonoBehaviour
         SetupVehicleDropdown();
         SetupEnvironmentDropdown();
         SetupStartPosition();
+        SetupRos2Switch();
 
         RegisterWithNetworkManager();
     }
@@ -498,6 +503,139 @@ public class NetworkUIController : MonoBehaviour
         selectedEnvironment = index;
     }
 
+    // ---------------------------------------------------------------------------------------
+    // ROS 2 on/off
+    // ---------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A "ROS 2 output: ON / OFF" switch on the right of the CONNECT AS heading.
+    ///
+    /// Lets an operator launch without ROS 2 when the middleware misbehaves on a machine - its
+    /// node creation is native code, and a failure there takes the whole process down, so "try
+    /// it and catch the error" is not an option. Starts from the last choice (PlayerPrefs), or
+    /// from config.json the first time. Applied at Launch via Ros2Config.SetSessionOverride.
+    ///
+    /// Built at runtime from the heading itself, the same way the rest of this screen reuses its
+    /// own elements: no scene or prefab edit, and it inherits the screen's font and colour. It
+    /// sits on the heading's row because the card has no vertical room for another row.
+    /// </summary>
+    private void SetupRos2Switch()
+    {
+        ros2On = PlayerPrefs.HasKey(Ros2Pref) ? PlayerPrefs.GetInt(Ros2Pref) != 0 : Ros2Config.ConfigEnabled;
+
+        var heading = FindDeep(panel != null ? panel.transform : transform, "Header CONNECT AS");
+        if (heading == null)
+        {
+            Debug.LogWarning("[NetworkUIController] 'Header CONNECT AS' not found - no ROS 2 switch on this screen; " +
+                             $"ROS 2 follows config.json ({(ros2On ? "on" : "off")}).");
+            return;
+        }
+
+        // The heading is a container: a centred "Label" plus a rule line either side. Clone only
+        // the label, as a sibling of the heading, and shorten the right-hand rule to make room.
+        var sourceLabel = heading.GetComponentInChildren<TMPro.TMP_Text>(true);
+        if (sourceLabel == null)
+        {
+            Debug.LogWarning("[NetworkUIController] 'Header CONNECT AS' has no text - no ROS 2 switch.");
+            return;
+        }
+
+        var clone = Instantiate(sourceLabel.gameObject, heading.parent);
+        clone.name = "ROS2 Switch";
+
+        var src = (RectTransform)heading;
+        var rt = (RectTransform)clone.transform;
+        const float width = 230f, gap = 14f;
+        rt.anchorMin = src.anchorMin; rt.anchorMax = src.anchorMax; rt.pivot = src.pivot;
+        rt.sizeDelta = new Vector2(width, src.sizeDelta.y + 10f);
+        rt.anchoredPosition = src.anchoredPosition + new Vector2(src.sizeDelta.x - width, 5f);
+
+        // Shorten the right rule so it stops before the switch, and the left one to the same
+        // length (keeping its inner end at the label) so the heading stays symmetric.
+        var ruleRight = heading.Find("RuleRight") as RectTransform;
+        var ruleLeft = heading.Find("RuleLeft") as RectTransform;
+        if (ruleRight != null)
+        {
+            float end = src.sizeDelta.x - width - gap;
+            float length = Mathf.Max(0f, end - ruleRight.anchoredPosition.x);
+            ruleRight.sizeDelta = new Vector2(length, ruleRight.sizeDelta.y);
+
+            if (ruleLeft != null)
+            {
+                float inner = ruleLeft.anchoredPosition.x + ruleLeft.sizeDelta.x;
+                ruleLeft.sizeDelta = new Vector2(length, ruleLeft.sizeDelta.y);
+                ruleLeft.anchoredPosition = new Vector2(inner - length, ruleLeft.anchoredPosition.y);
+            }
+        }
+
+        ros2Label = clone.GetComponent<TMPro.TMP_Text>();
+        ros2Label.alignment = TMPro.TextAlignmentOptions.MidlineRight;
+        ros2Label.richText = true;
+        ros2Label.raycastTarget = true;
+
+        var button = clone.AddComponent<UnityEngine.UI.Button>();
+        button.targetGraphic = ros2Label;
+        button.onClick.AddListener(() =>
+        {
+            ros2On = !ros2On;
+            PlayerPrefs.SetInt(Ros2Pref, ros2On ? 1 : 0);
+            PlayerPrefs.Save();
+            RefreshRos2Label();
+        });
+
+        RefreshRos2Label();
+
+        // ArduPilot switch: the mirror image, on the left of the same heading. The left rule was
+        // shortened above to the same length as the right one, which leaves room for it.
+        apOn = ArduPilotBridge.SavedChoice;
+        var apClone = Instantiate(sourceLabel.gameObject, heading.parent);
+        apClone.name = "ArduPilot Switch";
+        var apRt = (RectTransform)apClone.transform;
+        apRt.anchorMin = src.anchorMin; apRt.anchorMax = src.anchorMax; apRt.pivot = src.pivot;
+        apRt.sizeDelta = new Vector2(width, src.sizeDelta.y + 10f);
+        apRt.anchoredPosition = src.anchoredPosition + new Vector2(0f, 5f);
+
+        apLabel = apClone.GetComponent<TMPro.TMP_Text>();
+        apLabel.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+        apLabel.richText = true;
+        apLabel.raycastTarget = true;
+
+        var apButton = apClone.AddComponent<UnityEngine.UI.Button>();
+        apButton.targetGraphic = apLabel;
+        apButton.onClick.AddListener(() => { apOn = !apOn; RefreshApLabel(); });
+        RefreshApLabel();
+    }
+
+    private bool apOn;
+    private TMPro.TMP_Text apLabel;
+
+    private void RefreshApLabel()
+    {
+        if (apLabel == null) return;
+        apLabel.text = apOn
+            ? "ARDUPILOT  <color=#5BE37D><b>ON</b></color>"
+            : "ARDUPILOT  <color=#FF6B6B><b>OFF</b></color>";
+    }
+
+    private void RefreshRos2Label()
+    {
+        if (ros2Label == null) return;
+        ros2Label.text = ros2On
+            ? "ROS 2 OUTPUT  <color=#5BE37D><b>ON</b></color>"
+            : "ROS 2 OUTPUT  <color=#FF6B6B><b>OFF</b></color>";
+    }
+
+    private static Transform FindDeep(Transform root, string name)
+    {
+        if (root.name == name) return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            var hit = FindDeep(root.GetChild(i), name);
+            if (hit != null) return hit;
+        }
+        return null;
+    }
+
     /// <summary>
     /// Loads the selected map additively, then starts the session in the chosen role.
     ///
@@ -537,6 +675,10 @@ public class NetworkUIController : MonoBehaviour
                 }
                 SetOverlay(false, null);
             }
+
+            // Before the vehicle spawns: its sensors ask Ros2Config for a node in their Start.
+            Ros2Config.SetSessionOverride(ros2On);
+            ArduPilotBridge.SetSessionEnabled(apOn);
 
             DisableNetcodeSceneSync();
 

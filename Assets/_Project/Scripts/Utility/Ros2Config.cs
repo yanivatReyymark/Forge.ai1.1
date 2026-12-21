@@ -26,8 +26,15 @@ public static class Ros2Config
     private const bool DefaultEnabled = false;
 
     private static bool? _enabled;
+    private static bool? _sessionOverride;
 
-    public static bool Enabled
+    /// <summary>
+    /// Whether ROS 2 is on for this session: the lobby's choice if it made one, else config.json.
+    /// </summary>
+    public static bool Enabled => _sessionOverride ?? ConfigEnabled;
+
+    /// <summary>What config.json (or the built-in default) says, ignoring the lobby.</summary>
+    public static bool ConfigEnabled
     {
         get
         {
@@ -36,6 +43,16 @@ public static class Ros2Config
 
             return _enabled.Value;
         }
+    }
+
+    /// <summary>
+    /// Set by the lobby just before Launch. Must happen before any sensor asks for a node - they do
+    /// so in Start, after the vehicle spawns, which is after Launch.
+    /// </summary>
+    public static void SetSessionOverride(bool enabled)
+    {
+        _sessionOverride = enabled;
+        Debug.Log($"[Ros2Config] ROS 2 {(enabled ? "enabled" : "disabled")} for this session by the lobby.");
     }
 
     /// <summary>
@@ -66,7 +83,10 @@ public static class Ros2Config
 
         try
         {
-            return unity.CreateNode(name);
+            Ros2Trace.Mark($"CreateNode '{name}' ...");
+            var node = unity.CreateNode(name);
+            Ros2Trace.Mark($"CreateNode '{name}' done");
+            return node;
         }
         catch (Exception e)
         {
@@ -118,5 +138,5 @@ public static class Ros2Config
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void Reset() => _enabled = null;
+    private static void Reset() { _enabled = null; _sessionOverride = null; }
 }
