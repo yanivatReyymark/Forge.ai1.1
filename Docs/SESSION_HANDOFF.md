@@ -31,4 +31,4 @@ long-term architecture; this file is "where we are right now".
 4. Back up the map: run `Docs/pack_map.ps1 -OutFile <another drive>`. The unitypackage is currently the only copy.
 5. Later: ArduPilot Rover SITL (JSON backend, UDP 9002) ↔ Forge; Mission Planner over MAVLink. Bypass Ezereal's steering smoothing for autopilot control. Use `Georeference` origin + `GeoUtils` for map alignment.
 6. Open questions: LiDAR over ROS 2 (`transmitionProtocol = ROS2_360`)? `/imu/pose` NWU vs ENU?
-7. **Reminder Yaniv asked for — ArduPilot disconnect behaviour.** Today, closing SITL counts as a timeout fault: physics pauses until **Resume**, and only then does the keyboard get control back. Option to decide: treat an intentional disconnect (SITL closed) as a clean hand-back to the keyboard with no fault and no Resume, and keep fault+pause only for real faults (gap, malformed packet, conflicting repeat).
+7. ~~ArduPilot disconnect behaviour~~ - done: closing SITL is a clean disconnect (brake to rest, keyboard takes over, no Resume); only protocol faults pause.

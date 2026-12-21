@@ -93,7 +93,7 @@ public class ArduPilotBridge : MonoBehaviour
     /// <summary>Lines for the F8 panel.</summary>
     public static string Status { get; private set; } = "off";
 
-    public enum Control { Off, Listening, Driving, HoldingOperator, HoldingDisarmed, Paused }
+    public enum Control { Off, Listening, Driving, HoldingOperator, HoldingDisarmed, Paused, Stopping }
 
     /// <summary>Who has the vehicle, from the bridge's point of view (for the on-screen driver label).</summary>
     public static Control State { get; private set; } = Control.Off;
@@ -225,10 +225,15 @@ public class ArduPilotBridge : MonoBehaviour
 
         if (_car == null) FindVehicle();
 
-        // Timeout: we replied and SITL never sent the next frame.
+        // Silence: we replied and SITL never sent the next frame. That is what closing SITL looks
+        // like, so it is a disconnect, not a fault: bring the vehicle to a stop, give physics back to
+        // the scheduler and the vehicle back to the keyboard, and wait for the next SITL - no Resume.
+        // Real protocol faults (malformed packet, sequence gap, conflicting repeat) still pause.
         float timeout = _simTime - _sessionStartSim < StartupSimTime ? StartupReplyTimeout : ReplyTimeout;
         if (_engaged && !Faulted && _lastReplyWall >= 0 && Wall - _lastReplyWall > timeout)
-            RaiseFault($"timeout: no frame for {timeout:F1} s after reply to frame {_lastStepFrame}");
+            Disconnect($"SITL silent for {timeout:F1} s after frame {_lastStepFrame}");
+
+        if (_stopping) StopAfterDisconnect();
 
         if (Faulted && !_faultHandled) OnFault();
 
@@ -236,6 +241,7 @@ public class ArduPilotBridge : MonoBehaviour
         Status = BuildStatus();
         State = !_running ? Control.Off
               : Faulted ? Control.Paused
+              : _stopping ? Control.Stopping
               : !_engaged ? Control.Listening
               : !_driveEnabled ? Control.HoldingOperator
               : !_armed ? Control.HoldingDisarmed
@@ -292,6 +298,7 @@ public class ArduPilotBridge : MonoBehaviour
     private void Engage()
     {
         _engaged = true;
+        _stopping = false;
         Active = true;
         _car.directSteering = true;
         _car.externalClock = true;      // the car's controls now advance with sim time (StepControls)
@@ -390,6 +397,45 @@ public class ArduPilotBridge : MonoBehaviour
     }
 
     /// <summary>Operator resume: forget the session's frame history and wait for SITL afresh.</summary>
+    private bool _stopping;     // braking to rest after a disconnect, before the keyboard gets the vehicle
+
+    /// <summary>SITL went away (closed, or silent past the timeout). Not a fault.</summary>
+    private void Disconnect(string reason)
+    {
+        lock (_lock)
+        {
+            _peer = null; _pending = false; _haveLastFrame = false; _haveCached = false; _restarted = false;
+        }
+        _engaged = false;            // the scheduler steps physics again from the next frame
+        _lastReplyWall = -1;
+        Active = false;
+        if (_car != null) { _car.externalClock = false; _car.directSteering = false; }
+        _stopping = true;
+        LogEvent("DISCONNECTED - " + reason + "; stopping, then control returns to the keyboard");
+        _log?.Flush();
+        Debug.Log("[ArduPilot] " + reason + " - treated as a disconnect. Braking to a stop, then the keyboard has the vehicle.");
+    }
+
+    /// <summary>
+    /// Holds the brake until the vehicle is nearly still, then hands it over. A vehicle released at
+    /// speed would coast on with nobody in control - the operator has to take over first.
+    /// </summary>
+    private void StopAfterDisconnect()
+    {
+        if (_car == null || _body == null) { _stopping = false; return; }
+        if (_engaged) { _stopping = false; return; }    // a new SITL took over meanwhile
+        if (_body.linearVelocity.magnitude > 0.3f)
+        {
+            _car.SetCurrentAccelerationValue(0f);
+            _car.SetCurrentBrakeValue(1f);
+            _car.SetTargetSteerAngle(0f);
+            return;
+        }
+        _stopping = false;
+        Release();
+        LogEvent("vehicle at rest - keyboard has control");
+    }
+
     private void Resume()
     {
         string reason;

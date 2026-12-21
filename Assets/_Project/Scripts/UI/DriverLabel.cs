@@ -84,6 +84,9 @@ public class DriverLabel : MonoBehaviour
             case ArduPilotBridge.Control.HoldingDisarmed:
                 text = Paint("ARDUPILOT IN CONTROL", "#ffb040") + "   <size=16>holding - ArduPilot is disarmed</size>";
                 colour = new Color(1f, 0.69f, 0.25f); return;
+            case ArduPilotBridge.Control.Stopping:
+                text = Paint("STOPPING", "#ffb040") + "   <size=16>ArduPilot disconnected - keyboard takes over at rest</size>";
+                colour = new Color(1f, 0.69f, 0.25f); return;
             case ArduPilotBridge.Control.Paused:
                 text = Paint("PAUSED - NOBODY IS DRIVING", "#ff5050") + "   <size=16>fault - see Resume below</size>";
                 colour = new Color(1f, 0.31f, 0.31f); return;
