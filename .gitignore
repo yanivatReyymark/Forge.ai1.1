@@ -258,3 +258,38 @@ Build/Win64/*
 # Recovery leftovers and logs copied in for diagnosis.
 [Aa]ssets/_Recovery.meta
 Docs/*.log
+
+# --- Assets carried over from the original Forge.ai project (models and props used by the map
+# scenes). Like the maps themselves, they travel with the map package, not with git.
+/[Aa]ssets/Abrams/
+/[Aa]ssets/Abrams.meta
+/[Aa]ssets/Abrams_M1/
+/[Aa]ssets/Abrams_M1.meta
+/[Aa]ssets/LowPolyBradley/
+/[Aa]ssets/LowPolyBradley.meta
+/[Aa]ssets/LowPoly_M2/
+/[Aa]ssets/LowPoly_M2.meta
+/[Aa]ssets/LowPolySoldierDemo/
+/[Aa]ssets/LowPolySoldierDemo.meta
+/[Aa]ssets/LowPolySoldiers_demo/
+/[Aa]ssets/LowPolySoldiers_demo.meta
+/[Aa]ssets/antenna/
+/[Aa]ssets/antenna.meta
+/[Aa]ssets/Road/
+/[Aa]ssets/Road.meta
+/[Aa]ssets/Road gate/
+/[Aa]ssets/Road gate.meta
+/[Aa]ssets/ThermalBoxes/
+/[Aa]ssets/ThermalBoxes.meta
+/[Aa]ssets/GPT_Repaired/
+/[Aa]ssets/GPT_Repaired.meta
+/[Aa]ssets/GivatNiliTilesTextures/
+/[Aa]ssets/GivatNiliTilesTextures.meta
+/[Aa]ssets/_Project/Models/Humans/
+/[Aa]ssets/_Project/Models/Humans.meta
+/[Aa]ssets/_Project/Models/Drones/
+/[Aa]ssets/_Project/Models/Drones.meta
+/[Aa]ssets/_Project/Prefabs/Entities/
+/[Aa]ssets/_Project/Prefabs/Entities.meta
+/[Aa]ssets/SmartChannel18/
+/[Aa]ssets/SmartChannel18.meta

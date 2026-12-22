@@ -240,7 +240,11 @@ is the one place that changes for that. Note that bundles cannot carry scripts -
 scripts (`Tile`, `Georeference`, ...) would have to be compiled into the player.
 
 **What travels with a map, not in git:** `Assets/Scenes`, `Assets/Maps`, `_Project/Extracted`,
-`RealscapeCore`, `Scenario`, `RealscapeConfiguration`, `UniSimData`, `_Recovered`, `SRP`. Verified
+`RealscapeCore`, `Scenario`, `RealscapeConfiguration`, `UniSimData`, `_Recovered`, `SRP`. Since the original
+Forge.ai project was retired, also the models and props its Givat Nili / Taiwan scenes use: `Abrams`,
+`Abrams_M1`, `LowPolyBradley`, `LowPoly_M2`, `LowPolySoldier*`, `antenna`, `Road`, `Road gate`,
+`ThermalBoxes`, `GPT_Repaired`, `GivatNiliTilesTextures`, `SmartChannel18`, `_Project/Models/{Humans,Drones}`,
+`_Project/Prefabs/Entities` (all in `.gitignore`). `Docs/pack_map.ps1` still packs IsfaiaFull only. Verified
 that no tracked script, prefab, material or the lobby references anything in them, so a clean clone
 compiles. `_Project/Scripts/ThirdParty/RealscapeShims.cs` supplies the `Realscape.Utils` types
 (WGS84 <-> ENU geodesy) and `LandcoverClassesDescriptor` that Realscape's scripts use but its
