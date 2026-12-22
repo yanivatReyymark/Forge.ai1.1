@@ -587,7 +587,8 @@ public class NetworkUIController : MonoBehaviour
 
         // ArduPilot switch: the mirror image, on the left of the same heading. The left rule was
         // shortened above to the same length as the right one, which leaves room for it.
-        apOn = ArduPilotBridge.SavedChoice;
+        apMode = PlayerPrefs.HasKey(ApModePref) ? Mathf.Clamp(PlayerPrefs.GetInt(ApModePref), 0, ApModeNames.Length - 1)
+                                                : (ArduPilotBridge.SavedChoice ? 1 : 0);
         var apClone = Instantiate(sourceLabel.gameObject, heading.parent);
         apClone.name = "ArduPilot Switch";
         var apRt = (RectTransform)apClone.transform;
@@ -599,21 +600,46 @@ public class NetworkUIController : MonoBehaviour
         apLabel.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
         apLabel.richText = true;
         apLabel.raycastTarget = true;
+        // "ARDUPILOT  MISSION PLANNER" is longer than the slot the heading leaves; shrink to fit.
+        apLabel.enableAutoSizing = true;
+        apLabel.fontSizeMax = apLabel.fontSize;
+        apLabel.fontSizeMin = Mathf.Max(8f, apLabel.fontSize * 0.55f);
+        apLabel.enableWordWrapping = false;
 
         var apButton = apClone.AddComponent<UnityEngine.UI.Button>();
         apButton.targetGraphic = apLabel;
-        apButton.onClick.AddListener(() => { apOn = !apOn; RefreshApLabel(); });
+        // Cycles OFF -> MISSION PLANNER -> QGC -> MP+QGC -> MANUAL. Any choice but OFF turns the
+        // ArduPilot bridge on; MP/QGC/both also make Forge start SITL and that ground station on
+        // Launch (SitlLauncher). MANUAL = bridge on, SITL started by hand.
+        apButton.onClick.AddListener(() =>
+        {
+            apMode = (apMode + 1) % ApModeNames.Length;
+            PlayerPrefs.SetInt(ApModePref, apMode);
+            PlayerPrefs.Save();
+            RefreshApLabel();
+        });
         RefreshApLabel();
     }
 
-    private bool apOn;
+    private const string ApModePref = "Forge.ArduPilotMode";
+    private static readonly string[] ApModeNames = { "OFF", "MISSION PLANNER", "QGC", "MP + QGC", "MANUAL SITL" };
+    private int apMode;
+    private bool apOn => apMode != 0;
     private TMPro.TMP_Text apLabel;
+
+    private SitlLauncher.GroundStation ApStation => apMode switch
+    {
+        1 => SitlLauncher.GroundStation.MissionPlanner,
+        2 => SitlLauncher.GroundStation.QGC,
+        3 => SitlLauncher.GroundStation.Both,
+        _ => SitlLauncher.GroundStation.Manual,
+    };
 
     private void RefreshApLabel()
     {
         if (apLabel == null) return;
         apLabel.text = apOn
-            ? "ARDUPILOT  <color=#5BE37D><b>ON</b></color>"
+            ? $"ARDUPILOT  <color=#5BE37D><b>{ApModeNames[apMode]}</b></color>"
             : "ARDUPILOT  <color=#FF6B6B><b>OFF</b></color>";
     }
 
@@ -687,6 +713,14 @@ public class NetworkUIController : MonoBehaviour
                 case ConnectionRole.Client: OnClickClient(); break;
                 case ConnectionRole.Viewer: OnClickViewer(); break;
                 default: OnClickHost(); break;
+            }
+
+            // Forge starts SITL and the chosen ground station itself. Run on the bridge's
+            // DontDestroyOnLoad host: this panel may be hidden once the session is up.
+            if (apOn && ApStation != SitlLauncher.GroundStation.Manual)
+            {
+                var bridge = FindFirstObjectByType<ArduPilotBridge>();
+                if (bridge != null) bridge.StartCoroutine(SitlLauncher.Run(ApStation));
             }
         }
         finally

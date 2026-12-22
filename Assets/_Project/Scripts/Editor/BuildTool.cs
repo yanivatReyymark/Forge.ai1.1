@@ -69,6 +69,11 @@ public static class BuildTool
             else
                 Debug.LogWarning($"[BuildTool] {configSource} not found - the build has no config.json.");
 
+            // Rover tuning the SITL launcher hands to ArduPilot (SitlLauncher / SitlConfig.ForgeParamFile).
+            const string paramSource = "Docs/forge_rover.param";
+            if (File.Exists(paramSource))
+                File.Copy(paramSource, Path.Combine(folder, "forge_rover.param"), true);
+
             Debug.Log($"[BuildTool] Built {exePath} " +
                       $"({summary.totalSize / (1024f * 1024f):F1} MB, {summary.totalTime:mm\\:ss}). " +
                       $"Scenes: {string.Join(", ", scenes.Select(Path.GetFileNameWithoutExtension))}");

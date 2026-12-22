@@ -101,6 +101,9 @@ public class ArduPilotBridge : MonoBehaviour
     /// <summary>SITL arguments matching this map, e.g. --model JSON:127.0.0.1 --home lat,lon,alt,0</summary>
     public static string SitlArguments { get; private set; } = "";
 
+    /// <summary>SITL --home value for this map ("lat,lon,alt,heading"), or null until the vehicle and map are known / when the map has no Georeference.</summary>
+    public static string HomeLocation { get; private set; }
+
     public static bool SavedChoice => PlayerPrefs.GetInt(Pref, 0) != 0;
 
     private static bool? _pendingDriveRequest;
@@ -186,7 +189,7 @@ public class ArduPilotBridge : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
     {
-        SessionEnabled = false; Active = false; Status = "off";
+        SessionEnabled = false; Active = false; Status = "off"; HomeLocation = null;
         if (FindFirstObjectByType<ArduPilotBridge>(FindObjectsInactive.Include) != null) return;
         var host = new GameObject("ArduPilotBridge");
         DontDestroyOnLoad(host);
@@ -808,6 +811,9 @@ public class ArduPilotBridge : MonoBehaviour
             break;
         }
 
+        HomeLocation = _haveHome
+            ? string.Format(CultureInfo.InvariantCulture, "{0:0.0000000},{1:0.0000000},{2:0.0},0", _homeLat, _homeLon, _homeAlt)
+            : null;
         SitlArguments = _haveHome
             ? string.Format(CultureInfo.InvariantCulture, "--model JSON:127.0.0.1 --home {0:0.0000000},{1:0.0000000},{2:0.0},0", _homeLat, _homeLon, _homeAlt)
             : "--model JSON:127.0.0.1   (this map has no Georeference - positions are relative to an arbitrary home)";

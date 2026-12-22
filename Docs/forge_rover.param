@@ -1,6 +1,10 @@
 # ArduRover parameters for the Forge RTS24 Truck (3500 kg, 2.6 m wheelbase, 30 deg max steer).
-# Mission Planner: CONFIG > Full Parameter List > Load from file > Write Params.
-# Forge must be in Play with SITL connected, or the write times out (ArduPilot is lockstepped to Forge).
+#
+# Forge's SITL launcher passes this file to ArduRover as a defaults file after rover.parm
+# (--defaults rover.parm,forge_rover.param), so these win over the stock SITL rover defaults in
+# every session. A value saved in SITL's eeprom still overrides a default; to return to exactly
+# this file, start SITL once with "wipe" (Docs\start_sitl.bat wipe) and re-upload the mission.
+# By hand: Mission Planner CONFIG > Full Parameter List > Load from file > Write Params.
 #
 # Minimum turn radius = 2.6 / tan(30 deg) = 4.5 m. At 2 m/s cruise, full lock gives ~0.44 rad/s.
 TURN_RADIUS,4.5
@@ -10,7 +14,17 @@ ATC_STR_RAT_MAX,25
 WP_RADIUS,3
 # Forge drives throttle as a speed command: 100 % = ardupilotFullThrottleSpeed (config.json, 10 m/s).
 # CRUISE_THROTTLE ~ 100 x CRUISE_SPEED / 10 (measured: 2 m/s holds at 14-16 %, ground drag).
+# rover.parm sets 5 m/s / 30 %, which made the truck run the field loop at 4.4 m/s and turn
+# 12-14 m arcs - wider than the loop - until it hit the bank.
 CRUISE_SPEED,2
 CRUISE_THROTTLE,15
+WP_SPEED,2
+# Servo end points the bridge's PWM calibration assumes (rover.parm has 1000-2000).
+SERVO1_MIN,1100
+SERVO1_MAX,1900
+SERVO1_TRIM,1500
+SERVO3_MIN,1100
+SERVO3_MAX,1900
+SERVO3_TRIM,1500
 # Disarmed = no PWM (SITL still sends trim - see the bridge notes; harmless to keep set).
 MOT_SAFE_DISARM,1
