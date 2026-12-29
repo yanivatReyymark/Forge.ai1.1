@@ -82,7 +82,7 @@ function Get-PartFiles($name, $src) {
         'Forge' {
             # Burst debug info is not for shipping; SensorsOutput is a previous run's recordings.
             return Get-ChildItem $src -File -Recurse | Where-Object {
-                $_.FullName -notmatch '_BurstDebugInformation_DoNotShip' -and $_.FullName -notmatch '\\SensorsOutput\\'
+                $_.FullName -notmatch '_BurstDebugInformation_DoNotShip' -and $_.FullName -notmatch '\\SensorsOutput\\' -and $_.FullName -notmatch '\\Forge\.ai_v[^\\]*\\Logs\\'
             }
         }
         default { return Get-ChildItem $src -File -Recurse }
@@ -167,7 +167,7 @@ Running a mission in QGroundControl:
 
 LiDAR in VeloView:
   Forge sends Velodyne HDL-32 packets to UDP 2368 on this computer.
-  VeloView\bin\VeloView.exe > File > Open > Sensor Stream > HDL-32.
+  Run VeloView.exe from the VeloView folder > File > Open > Sensor Stream > HDL-32.
 
 Settings: Forge\config.json (physics rate, ArduPilot rates). Rover tuning: Forge\forge_rover.param.
 Recordings are written to Forge\SensorsOutput\.

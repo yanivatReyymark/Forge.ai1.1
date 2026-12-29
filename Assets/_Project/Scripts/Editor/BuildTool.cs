@@ -47,11 +47,13 @@ public static class BuildTool
 
         Directory.CreateDirectory(folder);
 
-        // Ros2ForUnity's post-build step copies this file with no overwrite and throws when it is
-        // already there - so rebuilding into an existing folder failed the whole build.
-        string ros2Metadata = Path.Combine(folder, product + "_Data", "metadata_ros2_for_unity.xml");
-        if (File.Exists(ros2Metadata))
-            File.Delete(ros2Metadata);
+        // Ros2ForUnity's post-build step copies these two files with no overwrite and logs an error
+        // when they are already there, i.e. on every rebuild into an existing folder.
+        string data = Path.Combine(folder, product + "_Data");
+        string ros2ForUnity = Path.Combine(data, "metadata_ros2_for_unity.xml");
+        if (File.Exists(ros2ForUnity)) File.Delete(ros2ForUnity);
+        string ros2cs = Path.Combine(data, "Plugins", "x86_64", "metadata_ros2cs.xml");
+        if (File.Exists(ros2cs)) File.Delete(ros2cs);
 
         var options = new BuildPlayerOptions
         {

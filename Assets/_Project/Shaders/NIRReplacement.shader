@@ -7,6 +7,7 @@ Shader "Hidden/NIRReplacement"
         _NIRReflectance ("NIR Reflectance", Range(0, 1)) = 0.5
         [Toggle(_ALPHA_TEST)] _AlphaTest ("Alpha Test", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
+        _LWIRAlphaClip ("Alpha clip (1 = on)", Float) = 1
     }
 
     SubShader
@@ -44,6 +45,7 @@ Shader "Hidden/NIRReplacement"
                 float4 _Color;
                 float _NIRReflectance;
                 float _Cutoff;
+                float _LWIRAlphaClip;   // from MaterialTag: 0 for materials that are not alpha tested
             CBUFFER_END
 
             TEXTURE2D(_MainTex);
@@ -81,9 +83,9 @@ Shader "Hidden/NIRReplacement"
                 // Sample the material's albedo texture
                 float4 albedo = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * _Color;
 
-                //#if defined(_ALPHA_TEST)
-                    clip(albedo.a - _Cutoff);
-                //#endif
+                // Opaque HDRP/Lit materials ignore their texture alpha, which can be anything: clipping
+                // on it punched holes in kerbs and walls (same rule as LWIRReplacement).
+                clip(lerp(1.0, albedo.a - _Cutoff, step(0.5, _LWIRAlphaClip)));
 
                 // Convert albedo to grayscale using luminance formula
                 float albedoGray = dot(albedo.rgb, float3(0.299, 0.587, 0.114));

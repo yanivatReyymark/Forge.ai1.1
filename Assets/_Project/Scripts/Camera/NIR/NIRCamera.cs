@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 /// <summary>
@@ -25,6 +26,12 @@ public class NIRCamera : SimulationCamera
         _camera.clearFlags = CameraClearFlags.SolidColor;
         _camera.backgroundColor = _backgroundColor;
 
-        SensorCustomPassSetup.Create(_camera, _overrideMaterial, PassName, _layerMask, _backgroundColor);
+        var volume = SensorCustomPassSetup.Create(_camera, _overrideMaterial, PassName, _layerMask, _backgroundColor);
+
+        // Opaque geometry is drawn normally before the sensor passes (see ConfigureFrameSettings), and
+        // wherever the NIR pass clips a pixel - gaps between leaves - that full-colour render showed
+        // through: ~6 % of the picture. Wipe colour, keep depth, before the first sensor pass.
+        if (volume != null && volume.customPasses.Count > 0)
+            volume.customPasses[0].clearFlags = ClearFlag.Color;
     }
 }
