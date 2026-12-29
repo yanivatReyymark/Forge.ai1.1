@@ -87,6 +87,9 @@ public class SimulationScheduler : MonoBehaviour
     /// </summary>
     public static Func<float, bool> PhysicsOwner;
 
+    /// <summary>Raised on the main thread after every physics substep, whoever owns the clock. For sensors faster than the frame rate (IMU).</summary>
+    public static event Action<float> AfterPhysicsStep;
+
     /// <summary>
     /// Advances physics by exactly <paramref name="seconds"/>, in equal substeps no longer than
     /// Time.fixedDeltaTime - so an external clock gets the same per-step size the wheels are tuned for.
@@ -101,6 +104,8 @@ public class SimulationScheduler : MonoBehaviour
         {
             beforeEachStep?.Invoke(step);
             Physics.Simulate(step);
+            SimClock.Advance(step);
+            AfterPhysicsStep?.Invoke(step);
         }
     }
 
@@ -118,18 +123,18 @@ public class SimulationScheduler : MonoBehaviour
     /// the Ezereal controller applies torque in FixedUpdate at 200 Hz, so a 0.05 s physics step
     /// means ten frames' worth of torque landing against one contact solve.
     ///
-    /// The substep is Time.fixedDeltaTime, so this behaves like normal Unity physics; the cap keeps
+    /// The substep is at most Time.fixedDeltaTime, so this behaves like normal Unity physics; the cap keeps
     /// a long frame (a scene load, a stall) from turning into a hundred catch-up steps and stalling
     /// the editor further. Time is allowed to fall behind instead - correct for a simulator, where
     /// a wrong pose is worse than a slow one.
     /// </summary>
     private void StepPhysics(float deltaTime)
     {
+        // Equal substeps that add up to exactly the frame time. Rounding up to whole fixed steps
+        // instead ran physics faster than real time - 7 % at 71 FPS - which an IMU sees as wrong
+        // accelerations and a clock that drifts away from every other sensor.
         float step = Mathf.Max(Time.fixedDeltaTime, 0.001f);
-        int steps = Mathf.Clamp(Mathf.CeilToInt(deltaTime / step), 1, MaxPhysicsStepsPerFrame);
-
-        for (int i = 0; i < steps; i++)
-            Physics.Simulate(step);
+        Simulate(Mathf.Min(deltaTime, step * MaxPhysicsStepsPerFrame));
     }
 
     private const int SessionTimeoutMs = 1000;

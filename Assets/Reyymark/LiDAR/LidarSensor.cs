@@ -51,6 +51,13 @@ namespace LiDAR
             get { return (360.0f * RoundsPerSec) / sectionSwitchingRate; }
         }
 
+        /// <summary>Simulation clock in nanoseconds, supplied by the application (this assembly cannot see it).</summary>
+        public static Func<long> ClockNs;
+
+        /// <summary>Sensor pose and time at which the section now being reported was rendered. Valid inside OnNewSectionReady.</summary>
+        public Pose SectionPose { get; private set; }
+        public long SectionTimeNs { get; private set; }
+
         //Private members...
         private float sensorAngle = 0.0f;
         private Camera sensorCamera;
@@ -140,6 +147,8 @@ namespace LiDAR
                 }
 
                 ReadbackRequest request = new ReadbackRequest(distanceMap, sensorAngle, OnReadbackComplited);
+                request.capturePose = new Pose(transform.position, transform.rotation);
+                request.captureTimeNs = ClockNs != null ? ClockNs() : 0;
                 requestsInFlight++;
                 
                 sensorAngle = (sensorAngle + sectionHorizontalAngle) % 360;
@@ -208,6 +217,8 @@ namespace LiDAR
             {
                 float halfSectionHorizontalAngle = 0.5f * sectionHorizontalAngle;
                 var distances = readbackRequest.request.GetData<int>();
+                SectionPose = readbackRequest.capturePose;
+                SectionTimeNs = readbackRequest.captureTimeNs;
 
                 OnNewSectionReady?.Invoke(distances, readbackRequest.source.height, readbackRequest.horizontalAngle - halfSectionHorizontalAngle, readbackRequest.horizontalAngle + halfSectionHorizontalAngle, 0, readbackRequest.stopwatch);
             }

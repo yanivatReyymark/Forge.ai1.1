@@ -130,10 +130,16 @@ public class Ros2Monitor : MonoBehaviour
                 var imu = Add("/imu/pose", "geometry_msgs/PoseStamped");
                 _node.CreateSubscription<geometry_msgs.msg.PoseStamped>(imu.Topic, m => Record(imu, DescribePose(m)), qos);
 
+                var imuData = Add(Ros2SensorPublisher.ImuTopic, "sensor_msgs/Imu");
+                _node.CreateSubscription<sensor_msgs.msg.Imu>(imuData.Topic, m => Record(imuData, DescribeImu(m)), qos);
+
+                var fix = Add(Ros2SensorPublisher.FixTopic, "sensor_msgs/NavSatFix");
+                _node.CreateSubscription<sensor_msgs.msg.NavSatFix>(fix.Topic, m => Record(fix, DescribeFix(m)), qos);
+
                 var odom = Add("/wheel_odom", "wheel_msgs/WheelOdom");
                 _node.CreateSubscription<wheel_msgs.msg.WheelOdom>(odom.Topic, m => Record(odom, DescribeOdom(m)), qos);
 
-                var lidar = Add("/sensors_output/lidar_pointcloud", "sensor_msgs/PointCloud2");
+                var lidar = Add(Ros2SensorPublisher.CloudTopic, "sensor_msgs/PointCloud2");
                 _node.CreateSubscription<sensor_msgs.msg.PointCloud2>(lidar.Topic, m => Record(lidar, DescribeCloud(m)), qos);
 
                 Ros2Trace.Mark("Monitor CreateNode + subscriptions done");
@@ -177,6 +183,17 @@ public class Ros2Monitor : MonoBehaviour
         return F("frame '{0}'  stamp {1}.{2:D9}\n  position  x {3:F2}  y {4:F2}  z {5:F2}\n  orient    x {6:F3}  y {7:F3}  z {8:F3}  w {9:F3}   (yaw {10:F1} deg)",
                  m.Header.Frame_id, m.Header.Stamp.Sec, m.Header.Stamp.Nanosec, p.X, p.Y, p.Z, q.X, q.Y, q.Z, q.W, yaw);
     }
+
+    private static string DescribeImu(sensor_msgs.msg.Imu m)
+    {
+        var a = m.Linear_acceleration; var w = m.Angular_velocity;
+        return F("frame '{0}'  stamp {1}.{2:D9}\n  accel  x {3:F2}  y {4:F2}  z {5:F2} m/s2\n  gyro   x {6:F3}  y {7:F3}  z {8:F3} rad/s",
+                 m.Header.Frame_id, m.Header.Stamp.Sec, m.Header.Stamp.Nanosec, a.X, a.Y, a.Z, w.X, w.Y, w.Z);
+    }
+
+    private static string DescribeFix(sensor_msgs.msg.NavSatFix m) =>
+        F("frame '{0}'  stamp {1}.{2:D9}\n  lat {3:F7}  lon {4:F7}  alt {5:F1} m",
+          m.Header.Frame_id, m.Header.Stamp.Sec, m.Header.Stamp.Nanosec, m.Latitude, m.Longitude, m.Altitude);
 
     private static string DescribeOdom(wheel_msgs.msg.WheelOdom m)
     {

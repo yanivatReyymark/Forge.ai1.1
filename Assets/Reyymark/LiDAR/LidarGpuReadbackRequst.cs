@@ -17,6 +17,11 @@ namespace LiDAR
         public float horizontalAngle;
         public Stopwatch stopwatch;
 
+        // Where the sensor was, and the simulation time, when this section was rendered. The readback
+        // arrives a few frames later, when the vehicle has already moved on.
+        public Pose capturePose;
+        public long captureTimeNs;
+
 
         public ReadbackRequest(RenderTexture renderTexture, float horizontalAngle, System.Action<ReadbackRequest> callback)
         {

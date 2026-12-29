@@ -70,6 +70,11 @@ namespace LiDAR
             SimulationScheduler.Instance.OnSubmittingSendingData += OnSubmittingSendingData;
             SimulationScheduler.Instance.OnSendingData += OnSendingData;
 
+            // On UDP this component never publishes to ROS 2 - Ros2SensorPublisher does (/lidar/points).
+            // Creating the publisher anyway advertised a topic that stayed empty for ever.
+            if (transmitionProtocol == TransmitionProtocol.UDP)
+                return;
+
             ros2Node = Ros2Config.TryCreateNode("lidar_node");
             if (ros2Node == null)
                 return;  // UDP transmission above is unaffected.
