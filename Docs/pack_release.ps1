@@ -1,15 +1,20 @@
-# Builds a self-contained user package: Forge + ArduPilot SITL + QGroundControl + VeloView
-# (+ Mission Planner on request), with the Rover tuning, a sample mission and a launcher.
+# Builds a self-contained user package: Forge + ArduPilot SITL + QGroundControl + VeloView + the
+# Foxglove bridge (+ Mission Planner on request), with the Rover tuning, a sample mission, the
+# guides and launchers. The Foxglove app itself is not included: it is not ours to redistribute,
+# the user downloads it from https://foxglove.dev/download.
 #
 # Layout produced:
 #   Forge.ai_Package_v<version>\
-#     Start Forge.bat
+#     Start Forge.bat, Start Foxglove Bridge.bat, Start VeloView.bat
+#     Forge.ai_Installation_Guide_he.docx
 #     Forge\            the Forge build (exe, data, config.json, forge_rover.param)
 #     SITL\             ArduRover.exe + its DLLs + default_params\
 #     QGC\              QGroundControl (bin\QGroundControl.exe)
-#     VeloView\         VeloView, for the LiDAR stream (HDL-32, UDP 2368)
+#     VeloView\         VeloView, for the LiDAR stream (UDP 2368)
+#     FoxgloveBridge\   ROS 2 -> Foxglove, standalone (built by make_foxglove_bridge.py)
 #     MissionPlanner\   only with -IncludeMissionPlanner
-#     Docs\             sample mission, README.txt, NOTICE.txt (licences and sources)
+#     Docs\             operator guide, sample mission, Foxglove layout, VeloView calibration,
+#                       README.txt, NOTICE.txt (licences and sources)
 #
 # Forge finds SITL\, QGC\ and MissionPlanner\ beside its own folder by itself (SitlConfig), so the
 # package works wherever it is unpacked - no paths to edit.
@@ -18,19 +23,22 @@
 #   & "C:\Projects\Unity Projects\Forge.ai1.1\Docs\pack_release.ps1" -MeasureOnly     # sizes only, copies nothing
 #   & "C:\Projects\Unity Projects\Forge.ai1.1\Docs\pack_release.ps1"                  # build the folder
 #   & "C:\Projects\Unity Projects\Forge.ai1.1\Docs\pack_release.ps1" -Zip             # ... and zip it
+#   ... -Replace      # delete the previous package folder and zip of this version first
 # Options: -ForgeBuild <folder>  -SitlFolder <folder>  -QgcFolder <folder>  -VeloViewFolder <folder>
-#          -IncludeMissionPlanner  -MissionPlannerFolder <folder>  -OutDir <folder>
+#          -BridgeFolder <folder>  -IncludeMissionPlanner  -MissionPlannerFolder <folder>  -OutDir <folder>
 
 param(
     [string]$ForgeBuild,
     [string]$SitlFolder = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Mission Planner\sitl'),
     [string]$QgcFolder = 'C:\Program Files\QGroundControl',
     [string]$VeloViewFolder,
+    [string]$BridgeFolder,
     [switch]$IncludeMissionPlanner,
     [string]$MissionPlannerFolder = 'C:\Program Files (x86)\Mission Planner',
     [string]$OutDir,
     [switch]$MeasureOnly,
-    [switch]$Zip
+    [switch]$Zip,
+    [switch]$Replace
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,18 +60,25 @@ if (-not $VeloViewFolder) {
         Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
 
+if (-not $BridgeFolder) { $BridgeFolder = Join-Path $project 'Build\FoxgloveBridge' }
+
 $parts = [ordered]@{
-    'Forge'    = $ForgeBuild
-    'SITL'     = $SitlFolder
-    'QGC'      = $QgcFolder
-    'VeloView' = $VeloViewFolder
+    'Forge'          = $ForgeBuild
+    'SITL'           = $SitlFolder
+    'QGC'            = $QgcFolder
+    'VeloView'       = $VeloViewFolder
+    'FoxgloveBridge' = $BridgeFolder
 }
 if ($IncludeMissionPlanner) { $parts['MissionPlanner'] = $MissionPlannerFolder }
 
 $missing = @()
 if (-not (Test-Path (Join-Path $SitlFolder 'ArduRover.exe'))) { $missing += "SITL: no ArduRover.exe in $SitlFolder (start Rover once from Mission Planner's Simulation tab, or pass -SitlFolder)" }
 if (-not (Test-Path (Join-Path $QgcFolder 'bin\QGroundControl.exe'))) { $missing += "QGC: no bin\QGroundControl.exe in $QgcFolder (pass -QgcFolder)" }
-if (-not $VeloViewFolder -or -not (Test-Path $VeloViewFolder)) { $missing += "VeloView: not found under C:\Program Files (pass -VeloViewFolder)" }
+if (-not $VeloViewFolder -or -not (Test-Path (Join-Path $VeloViewFolder 'bin\VeloView.exe'))) { $missing += "VeloView: not found under C:\Program Files (pass -VeloViewFolder)" }
+if (-not (Test-Path (Join-Path $BridgeFolder 'bin\foxglove_bridge.exe'))) { $missing += "FoxgloveBridge: no bin\foxglove_bridge.exe in $BridgeFolder (run Docs\make_foxglove_bridge.py, or pass -BridgeFolder)" }
+foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge_LiDAR_VeloView.xml', 'Forge.ai_Installation_Guide_he.docx', 'package_foxglove_bridge.bat') {
+    if (-not (Test-Path (Join-Path $here $doc))) { $missing += "Docs: no $doc in $here" }
+}
 if ($IncludeMissionPlanner -and -not (Test-Path (Join-Path $MissionPlannerFolder 'MissionPlanner.exe'))) { $missing += "Mission Planner: not found in $MissionPlannerFolder" }
 
 # ---- what is copied from each part -----------------------------------------------------------
@@ -113,7 +128,19 @@ if ($missing.Count -gt 0) { throw "Some parts are missing (above). Fix them or p
 
 # ---- copy ------------------------------------------------------------------------------------
 if (-not $OutDir) { $OutDir = Join-Path (Split-Path -Parent $project) "Forge.ai_Package_v$version" }
-if (Test-Path $OutDir) { throw "$OutDir already exists - delete it or pass another -OutDir." }
+$OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir).TrimEnd('\')
+$zipPath = "$OutDir.zip"
+if ($Replace) {
+    # Only ever delete a folder this script made.
+    if (Test-Path $OutDir) {
+        if (-not (Test-Path (Join-Path $OutDir 'Start Forge.bat'))) { throw "$OutDir does not look like a Forge package - not deleting it." }
+        Write-Host "Deleting the previous package $OutDir ..."
+        Remove-Item -LiteralPath $OutDir -Recurse -Force
+    }
+    if ($Zip -and (Test-Path $zipPath)) { Remove-Item -LiteralPath $zipPath -Force }
+}
+if (Test-Path $OutDir) { throw "$OutDir already exists - add -Replace to delete it first, or pass another -OutDir." }
+if ($Zip -and (Test-Path $zipPath)) { throw "$zipPath already exists - add -Replace to delete it first." }
 New-Item -ItemType Directory -Path $OutDir | Out-Null
 
 foreach ($name in $parts.Keys) {
@@ -133,7 +160,12 @@ $docs = Join-Path $OutDir 'Docs'
 New-Item -ItemType Directory -Path $docs | Out-Null
 # The street route only: forge_field_loop.waypoints is an old test loop in the field.
 Copy-Item (Join-Path $here 'isfiya_street.waypoints') -Destination $docs
+Copy-Item (Join-Path $here 'forge_foxglove_layout.json') -Destination $docs
+Copy-Item (Join-Path $here 'Forge_LiDAR_VeloView.xml') -Destination $docs
 Get-ChildItem $here -File -Filter 'Forge.ai_Operator_Guide*.docx' | Copy-Item -Destination $docs
+Copy-Item (Join-Path $here 'Forge.ai_Installation_Guide_he.docx') -Destination $OutDir
+# One launcher in the root and the same file inside FoxgloveBridge\: it finds its folder from either.
+Copy-Item (Join-Path $here 'package_foxglove_bridge.bat') -Destination (Join-Path $OutDir 'Start Foxglove Bridge.bat')
 
 @"
 @echo off
@@ -142,10 +174,18 @@ start "" "%~dp0Forge\Forge.ai.exe"
 "@ | Set-Content -Path (Join-Path $OutDir 'Start Forge.bat') -Encoding ASCII
 
 @"
+@echo off
+rem LiDAR viewer. Open the stream with the calibration file Docs\Forge_LiDAR_VeloView.xml.
+start "" "%~dp0VeloView\bin\VeloView.exe"
+"@ | Set-Content -Path (Join-Path $OutDir 'Start VeloView.bat') -Encoding ASCII
+
+@"
 Forge.ai v$version - user package
 ===============================
 
 Requirements: Windows 10/11 64-bit, a DirectX 12 GPU (NVIDIA RTX recommended), ~$([math]::Ceiling($total / 1GB) + 2) GB free disk.
+
+Full instructions (Hebrew): Forge.ai_Installation_Guide_he.docx in the package folder.
 
 Start:   double-click "Start Forge.bat".
 Lobby:   choose the map, the vehicle and the ARDUPILOT mode (OFF / MISSION PLANNER / QGC / MP + QGC /
@@ -167,7 +207,18 @@ Running a mission in QGroundControl:
 
 LiDAR in VeloView:
   Forge sends Velodyne HDL-32 packets to UDP 2368 on this computer.
-  Run VeloView.exe from the VeloView folder > File > Open > Sensor Stream > HDL-32.
+  Run "Start VeloView.bat" > File > Open > Sensor Stream. In the calibration list add
+  Docs\Forge_LiDAR_VeloView.xml and select it. The simulated unit covers 120 degrees ahead and
+  -20..+20 degrees vertically; the stock HDL-32 entry shows the heights at the wrong angles.
+
+ROS 2 sensors in Foxglove:
+  1. Install Foxglove once from https://foxglove.dev/download (free account, internet needed).
+  2. Lobby: ROS 2 OUTPUT must be ON (it is by default). Launch.
+  3. Run "Start Foxglove Bridge.bat" and leave its window open.
+  4. Foxglove: Open connection > Foxglove WebSocket > ws://localhost:8765
+  5. Once: Layouts > Import from file > Docs\forge_foxglove_layout.json
+  Topics: /imu/data  /lidar/points  /gps/fix  /tf
+  A schema error on /wheel_odom is expected (Forge's own message type); only that topic is skipped.
 
 Settings: Forge\config.json (physics rate, ArduPilot rates). Rover tuning: Forge\forge_rover.param.
 Recordings are written to Forge\SensorsOutput\.
@@ -181,6 +232,9 @@ ArduPilot (SITL\ArduRover.exe)       GPL v3       source: https://github.com/Ard
 QGroundControl (QGC\)                Apache 2.0 / GPL v3 (dual)   source: https://github.com/mavlink/qgroundcontrol
 VeloView (VeloView\)                 Apache 2.0   source: https://gitlab.kitware.com/LidarView/VeloView-Velodyne
 Mission Planner (MissionPlanner\, if present)   GPL v3   source: https://github.com/ArduPilot/MissionPlanner
+Foxglove bridge (FoxgloveBridge\)    MIT          source: https://github.com/foxglove/foxglove-sdk
+ROS 2 Humble, Fast DDS (FoxgloveBridge\, Forge\)   Apache 2.0   source: https://github.com/ros2
+                                     every package and licence: FoxgloveBridge\LICENSES.txt
 Cygwin runtime (SITL\*.dll)          LGPL v3      source: https://cygwin.com
 
 Each program's own licence files are in its folder. The GPL components are redistributed
@@ -194,7 +248,6 @@ Write-Host ("Package folder: {0}  ({1:N0} MB)" -f $OutDir, ($final / 1MB))
 # Compress-Archive cannot take files over 2 GB (Windows PowerShell 5.1), and the map's data file
 # is larger than that - so 7-Zip if it is installed, else Windows' own tar.
 if ($Zip) {
-    $zipPath = "$OutDir.zip"
     $sevenZip = @('C:\Program Files\7-Zip\7z.exe', 'C:\Program Files (x86)\7-Zip\7z.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
     Write-Host "Zipping to $zipPath ..."
     if ($sevenZip) { & $sevenZip a -tzip -mx=5 $zipPath "$OutDir\*" | Out-Null }
