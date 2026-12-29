@@ -197,16 +197,32 @@ public static class SitlConfig
 #else
         string path = Path.Combine(Application.dataPath, "..", "config.json");
 #endif
+        string baseDir = Path.GetDirectoryName(Path.GetFullPath(path));
+
+        // A user package (Docs/pack_release.ps1) puts SITL, QGC and Mission Planner beside the Forge
+        // folder. Found there, they win over the machine-wide defaults with no configuration at all.
+        string root = Path.GetFullPath(Path.Combine(baseDir, ".."));
+        if (File.Exists(Path.Combine(root, "SITL", "ArduRover.exe"))) _sitl = Path.Combine(root, "SITL");
+        if (File.Exists(Path.Combine(root, "QGC", "bin", "QGroundControl.exe"))) _qgc = Path.Combine(root, "QGC", "bin", "QGroundControl.exe");
+        if (File.Exists(Path.Combine(root, "MissionPlanner", "MissionPlanner.exe"))) _mp = Path.Combine(root, "MissionPlanner", "MissionPlanner.exe");
+
         if (!File.Exists(path)) return;
         try
         {
             var d = JsonUtility.FromJson<Data>(File.ReadAllText(path));
             if (d == null) return;
-            if (!string.IsNullOrEmpty(d.sitlFolder)) _sitl = Environment.ExpandEnvironmentVariables(d.sitlFolder);
-            if (!string.IsNullOrEmpty(d.missionPlannerExe)) _mp = Environment.ExpandEnvironmentVariables(d.missionPlannerExe);
-            if (!string.IsNullOrEmpty(d.qgcExe)) _qgc = Environment.ExpandEnvironmentVariables(d.qgcExe);
+            if (!string.IsNullOrEmpty(d.sitlFolder)) _sitl = Resolve(d.sitlFolder, baseDir);
+            if (!string.IsNullOrEmpty(d.missionPlannerExe)) _mp = Resolve(d.missionPlannerExe, baseDir);
+            if (!string.IsNullOrEmpty(d.qgcExe)) _qgc = Resolve(d.qgcExe, baseDir);
         }
         catch (Exception e) { Debug.LogWarning($"[SitlConfig] Failed to parse {path}: {e.Message}"); }
+    }
+
+    /// <summary>Environment variables expanded; a relative path is taken from config.json's own folder.</summary>
+    private static string Resolve(string value, string baseDir)
+    {
+        string p = Environment.ExpandEnvironmentVariables(value);
+        return Path.IsPathRooted(p) ? p : Path.GetFullPath(Path.Combine(baseDir, p));
     }
 
     [Serializable]

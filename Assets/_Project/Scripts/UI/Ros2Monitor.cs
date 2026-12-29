@@ -199,6 +199,7 @@ public class Ros2Monitor : MonoBehaviour
 
     private void OnGUI()
     {
+        UiScale.Apply();
         if (!_visible) return;
 
         if (_style == null)

@@ -210,7 +210,7 @@ namespace Ezereal
 
         void OnAccelerate(InputValue accelerationValue)
         {
-            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
+            if (!isRemoted && KeyboardAccepted)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetCurrentAccelerationValue(accelerationValue.Get<float>());
             //Debug.Log("Acceleration: " + currentAccelerationValue.ToString());
         }
@@ -269,7 +269,7 @@ namespace Ezereal
                     {
                         // Stock: reverse is on/off at full power. Forge: an autopilot's reverse throttle is
                         // proportional, so keep its value under an external clock.
-                        if (!externalClock) currentAccelerationValue = 1; //Invert Acceleration value
+                        if (KeyboardAccepted) currentAccelerationValue = 1; //Invert Acceleration value
 
                         if (driveType == DriveTypes.RWD)
                         {
@@ -305,7 +305,7 @@ namespace Ezereal
 
         void OnBrake(InputValue brakeValue)
         {
-            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
+            if (!isRemoted && KeyboardAccepted)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetCurrentBrakeValue(brakeValue.Get<float>());
         }
 
@@ -350,7 +350,7 @@ namespace Ezereal
 
         void OnHandbrake(InputValue handbrakeValue)
         {
-            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
+            if (!isRemoted && KeyboardAccepted)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetCurrentHandbrakeValue(handbrakeValue.Get<float>());
         }
 
@@ -409,7 +409,7 @@ namespace Ezereal
 
         void OnSteer(InputValue turnValue)
         {
-            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
+            if (!isRemoted && KeyboardAccepted)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetTargetSteerAngle(turnValue.Get<float>() * maxSteerAngle);
         }
 
@@ -474,13 +474,13 @@ namespace Ezereal
 
         void OnDownShift()
         {
-            if (!isRemoted && !externalClock)
+            if (!isRemoted && KeyboardAccepted)
                 SetGear(currentGear - 1);
         }
 
         void OnUpShift()
         {
-            if (!isRemoted && !externalClock)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
+            if (!isRemoted && KeyboardAccepted)   // Forge: the keyboard is ignored while ArduPilot owns the vehicle
                 SetGear(currentGear + 1);
         }
 
@@ -550,6 +550,14 @@ namespace Ezereal
         /// torques, braking and the speed reading follow simulation time, not wall time.
         /// </summary>
         [System.NonSerialized] public bool externalClock;
+
+        /// <summary>
+        /// Forge: lets the keyboard drive while an autopilot still owns the physics clock (ArduPilotBridge
+        /// manual override). Lockstep keeps running, so ArduPilot keeps seeing the vehicle move.
+        /// </summary>
+        [System.NonSerialized] public bool keyboardOverride;
+
+        bool KeyboardAccepted => !externalClock || keyboardOverride;
 
         private float _stepDt = 0.02f;
 

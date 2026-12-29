@@ -211,18 +211,10 @@ public abstract class SimulationCamera : MonoBehaviour
         for (int i = 0; i < 4; i++)
             corners[i] = camera.transform.TransformPoint(corners[i]);
 
-        var origin = camera.transform.position;
-        var draw = DrawingManager.GetBuilder(true);
-        draw.Label2D(origin, label);
-        draw.Line(origin, corners[0]);
-        draw.Line(origin, corners[1]);
-        draw.Line(origin, corners[2]);
-        draw.Line(origin, corners[3]);
-        draw.Line(corners[0], corners[1]);
-        draw.Line(corners[1], corners[2]);
-        draw.Line(corners[2], corners[3]);
-        draw.Line(corners[3], corners[0]);
-        draw.Dispose();
+        // Drawn by DebugFrustumOverlay (IMGUI, projected through the main view camera), not ALINE:
+        // under HDRP, ALINE's in-game lines came out displaced several metres from the sensors they
+        // belong to in the main view - which read as the sensors themselves being off the vehicle.
+        DebugFrustumOverlay.Queue(camera.transform.position, corners, label);
     }
 
     protected virtual void OnDestroy()

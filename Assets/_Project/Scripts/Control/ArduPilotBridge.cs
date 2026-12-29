@@ -75,6 +75,7 @@ public class ArduPilotBridge : MonoBehaviour
     private const ushort PulseValidMin = 800, PulseValidMax = 2200;
 
     private const Key DriveEnableKey = Key.F7;
+    private const Key DriverToggleKey = Key.F6;          // who drives: ArduPilot <-> operator (WASD)
 
     [Header("Calibration - ArduPilot SERVOn_MIN / TRIM / MAX (defaults 1100 / 1500 / 1900)")]
     public ushort steerMin = 1100, steerTrim = 1500, steerMax = 1900;
@@ -93,7 +94,14 @@ public class ArduPilotBridge : MonoBehaviour
     /// <summary>Lines for the F8 panel.</summary>
     public static string Status { get; private set; } = "off";
 
-    public enum Control { Off, Listening, Driving, HoldingOperator, HoldingDisarmed, Paused, Stopping }
+    public enum Control { Off, Listening, Driving, HoldingOperator, HoldingDisarmed, Paused, Stopping, Manual }
+
+    /// <summary>
+    /// F6: the operator drives with the keyboard while SITL stays connected. Lockstep keeps running,
+    /// so ArduPilot keeps receiving state and its EKF follows the vehicle; its commands are ignored.
+    /// The lobby choice is only the start state - F6 switches either way during the run.
+    /// </summary>
+    public static bool ManualOverride { get; private set; }
 
     /// <summary>Who has the vehicle, from the bridge's point of view (for the on-screen driver label).</summary>
     public static Control State { get; private set; } = Control.Off;
@@ -189,7 +197,7 @@ public class ArduPilotBridge : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
     {
-        SessionEnabled = false; Active = false; Status = "off"; HomeLocation = null;
+        SessionEnabled = false; Active = false; Status = "off"; HomeLocation = null; ManualOverride = false;
         if (FindFirstObjectByType<ArduPilotBridge>(FindObjectsInactive.Include) != null) return;
         var host = new GameObject("ArduPilotBridge");
         DontDestroyOnLoad(host);
@@ -210,6 +218,9 @@ public class ArduPilotBridge : MonoBehaviour
 
     private void Update()
     {
+        var kbToggle = Keyboard.current;
+        if (kbToggle != null && kbToggle[DriverToggleKey].wasPressedThisFrame && FindVehicleExists()) ToggleDriver();
+
         if (!SessionEnabled) { if (_running) Stop(); Status = "off (switch ARDUPILOT on in the lobby)"; State = Control.Off; return; }
         if (!_running) StartListening();
 
@@ -246,10 +257,55 @@ public class ArduPilotBridge : MonoBehaviour
               : Faulted ? Control.Paused
               : _stopping ? Control.Stopping
               : !_engaged ? Control.Listening
+              : ManualOverride ? Control.Manual
               : !_driveEnabled ? Control.HoldingOperator
               : !_armed ? Control.HoldingDisarmed
               : Control.Driving;
         if (_log != null && Wall - _lastFlush > 1.0) { _log.Flush(); _lastFlush = Wall; }
+    }
+
+    private static bool FindVehicleExists() => VehicleTeleporter.FindDrivenVehicle() != null;
+
+    /// <summary>
+    /// F6. With ArduPilot running it swaps the driver between ArduPilot and the keyboard. Started
+    /// with ArduPilot OFF in the lobby, it brings ArduPilot up for the rest of this run (SITL and the
+    /// ground station last chosen in the lobby, QGroundControl if none) - the lobby setting itself
+    /// is not changed, so the next run starts as the lobby says.
+    /// </summary>
+    private void ToggleDriver()
+    {
+        if (!SessionEnabled)
+        {
+            SessionEnabled = true;
+            ManualOverride = false;
+            _driveEnabled = true;
+            int mode = PlayerPrefs.GetInt("Forge.ArduPilotMode", 0);
+            var station = mode switch
+            {
+                1 => SitlLauncher.GroundStation.MissionPlanner,
+                3 => SitlLauncher.GroundStation.Both,
+                4 => SitlLauncher.GroundStation.Manual,
+                _ => SitlLauncher.GroundStation.QGC,
+            };
+            if (station != SitlLauncher.GroundStation.Manual) StartCoroutine(SitlLauncher.Run(station));
+            Debug.Log($"[ArduPilot] F6 - ArduPilot switched on for this run ({station}). It drives once SITL connects and arms.");
+            return;
+        }
+
+        ManualOverride = !ManualOverride;
+        if (_car != null)
+        {
+            _car.keyboardOverride = ManualOverride && _car.externalClock;
+            _car.directSteering = !ManualOverride && _engaged;
+            _car.SetCurrentAccelerationValue(0f);
+            _car.SetCurrentBrakeValue(0f);
+            _car.SetTargetSteerAngle(0f);
+        }
+        if (!ManualOverride) _driveEnabled = true;           // handing back means "ArduPilot, drive"
+        LogEvent(ManualOverride ? "operator took the vehicle (F6) - ArduPilot commands ignored"
+                                : "vehicle handed back to ArduPilot (F6) - drive enabled");
+        Debug.Log(ManualOverride ? "[ArduPilot] F6 - you are driving (WASD). ArduPilot keeps receiving state."
+                                 : "[ArduPilot] F6 - ArduPilot is driving again.");
     }
 
     private double Wall => _clock.Elapsed.TotalSeconds;
@@ -307,6 +363,8 @@ public class ArduPilotBridge : MonoBehaviour
         _car.externalClock = true;      // the car's controls now advance with sim time (StepControls)
         _car.EnsureStarted();           // an engine left off (Alt) would silently ignore every command
         _car.SetCurrentHandbrakeValue(0f); // a handbrake held from the keyboard would stay on: input is now ignored
+        _car.keyboardOverride = ManualOverride;
+        if (ManualOverride) _car.directSteering = false;
         lock (_lock)                    // arming state of the frame about to be stepped, so the log is right from row one
             if (_pendingPacket != null) _armed = Valid(BitConverter.ToUInt16(_pendingPacket, 8 + ThrottleChannel * 2));
         _engageWall = Wall; _engageSim = _simTime; _sessionStartSim = _simTime;
@@ -356,7 +414,8 @@ public class ArduPilotBridge : MonoBehaviour
             _cmdCount++;
         }
 
-        if (_driveEnabled && _armed && _haveCommand) ApplyActuators(_heldSteer, _heldThrottle);
+        if (ManualOverride) { }                              // the keyboard drives; ArduPilot's commands are ignored
+        else if (_driveEnabled && _armed && _haveCommand) ApplyActuators(_heldSteer, _heldThrottle);
         else Inhibit();
 
         // Advance physics by exactly one period and sample everything at that instant.
@@ -412,8 +471,10 @@ public class ArduPilotBridge : MonoBehaviour
         _engaged = false;            // the scheduler steps physics again from the next frame
         _lastReplyWall = -1;
         Active = false;
-        if (_car != null) { _car.externalClock = false; _car.directSteering = false; }
-        _stopping = true;
+        if (_car != null) { _car.externalClock = false; _car.directSteering = false; _car.keyboardOverride = false; }
+        // Already driving by hand: nothing to bring to rest, the keyboard simply keeps the vehicle.
+        _stopping = !ManualOverride;
+        ManualOverride = false;
         LogEvent("DISCONNECTED - " + reason + "; stopping, then control returns to the keyboard");
         _log?.Flush();
         Debug.Log("[ArduPilot] " + reason + " - treated as a disconnect. Braking to a stop, then the keyboard has the vehicle.");
@@ -541,6 +602,7 @@ public class ArduPilotBridge : MonoBehaviour
         if (_car == null) return;
         _car.directSteering = false;
         _car.externalClock = false;
+        _car.keyboardOverride = false;
         _car.SetCurrentAccelerationValue(0f);
         _car.SetCurrentBrakeValue(0f);
         _car.SetTargetSteerAngle(0f);
@@ -725,6 +787,7 @@ public class ArduPilotBridge : MonoBehaviour
         else if (!_engaged) head = packets == 0
             ? $"listening on 127.0.0.1:{Port} - start SITL with:\n  {SitlArguments}"
             : "waiting for SITL";
+        else if (ManualOverride) head = "<color=#5aa6ff><b>LOCKSTEP - OPERATOR DRIVING (F6)</b></color>  ArduPilot's commands ignored; press F6 to hand back";
         else if (!_driveEnabled) head = "<color=#ffb040><b>LOCKSTEP - DRIVE INHIBITED</b></color>  press F7 to allow ArduPilot to drive";
         else if (!_armed) head = "<color=#ffb040><b>LOCKSTEP - DRIVE INHIBITED</b></color>  ArduPilot disarmed (no throttle pulse)";
         else head = "<color=#60ff60><b>LOCKSTEP - ARDUPILOT DRIVING</b></color>";
@@ -749,6 +812,7 @@ public class ArduPilotBridge : MonoBehaviour
 
     private void OnGUI()
     {
+        UiScale.Apply();
         if (!SessionEnabled || !_running) return;
         // F8 owns the top-left corner and already shows these lines - except a fault, whose Resume
         // button exists only here, so a fault always shows.

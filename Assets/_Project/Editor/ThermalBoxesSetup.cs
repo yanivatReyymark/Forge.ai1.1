@@ -45,40 +45,58 @@ public static class ThermalBoxesSetup
         new BoxDef("Matte black paint", 0.97f, 58.6f, "#18191B", 0f,   0.02f),
     };
 
+    private const string BallsRootName = "HotBalls";
+    private const string HotBallMaterial = MaterialFolder + "/HotBall.mat";
+    private const float HotBallC = 500f;
+    private const float HotBallDiameter = 0.7f;
+
     [MenuItem("Tools/Sensors/Thermal Boxes/Build In Open Scene")]
     public static void Build()
     {
         var spawn = GameObject.Find("Vehicle Spawn Point");
         if (spawn == null) { Debug.LogError("ThermalBoxes: 'Vehicle Spawn Point' not found in the open scene."); return; }
+        Transform sp = spawn.transform;
+        BuildAt(sp.position + sp.forward * 14f, sp.eulerAngles.y, spawn.scene, withBalls: false);
+    }
 
-        var old = GameObject.Find(RootName);
-        if (old != null) Object.DestroyImmediate(old);
+    /// <summary>
+    /// Builds the ten boxes and the two 500 C hot balls with the front row centred on
+    /// <paramref name="frontCentre"/>, rows running across <paramref name="yawDeg"/> (the direction the
+    /// camera is expected to look from). Every object is dropped onto the surface below it. Replaces
+    /// any existing ThermalBoxes / HotBalls roots. The scene is marked modified, not saved.
+    /// </summary>
+    public static void BuildAt(Vector3 frontCentre, float yawDeg, UnityEngine.SceneManagement.Scene scene, bool withBalls = true)
+    {
+        foreach (var name in new[] { RootName, BallsRootName })
+        {
+            if (!withBalls && name == BallsRootName) continue;
+            var old = GameObject.Find(name);
+            if (old != null) Undo.DestroyObjectImmediate(old);
+        }
 
         Directory.CreateDirectory(MaterialFolder);
         var root = new GameObject(RootName);
         Undo.RegisterCreatedObjectUndo(root, "Build thermal boxes");
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
 
-        Transform sp = spawn.transform;
+        Quaternion yaw = Quaternion.Euler(0f, yawDeg, 0f);
+        Vector3 fwd = yaw * Vector3.forward, right = yaw * Vector3.right;
         Physics.SyncTransforms();
 
-        // Two staggered rows of five, 2 m apart, 14 m and 20 m ahead of the spawn point. Ordered left to
+        // Two staggered rows of five, 2.2 m apart, the second row 6 m behind the first. Ordered left to
         // right by emissivity, row 1 = boxes 1-5, row 2 = boxes 6-10.
         for (int i = 0; i < Boxes.Length; i++)
         {
             int row = i / 5, col = i % 5;
-            float ahead = 14f + 6f * row;
             float across = (col - 2) * 2.2f + (row == 1 ? 1.1f : 0f);
-            Vector3 probe = sp.position + sp.forward * ahead + sp.right * across;
-            float groundY = probe.y - 10f;
-            if (Physics.Raycast(probe + Vector3.up * 60f, Vector3.down, out RaycastHit hit, 200f))
-                groundY = hit.point.y;
-            Vector3 pos = new Vector3(probe.x, groundY + 0.5f, probe.z);
+            Vector3 probe = frontCentre + fwd * (6f * row) + right * across;
+            Vector3 pos = new Vector3(probe.x, GroundY(probe) + 0.5f, probe.z);
 
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = $"ThermalBox_{i + 1:00}_{Boxes[i].name.Replace(' ', '_')}";
             go.transform.SetParent(root.transform, false);
             go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(0f, sp.eulerAngles.y, 0f);
+            go.transform.rotation = yaw;
             go.isStatic = false;
 
             var mat = MakeMaterial(i);
@@ -97,8 +115,48 @@ public static class ThermalBoxesSetup
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        EditorSceneManager.MarkSceneDirty(spawn.scene);
-        Debug.Log($"ThermalBoxes: built {Boxes.Length} boxes under '{RootName}' (scene is modified, not saved).");
+        if (withBalls)
+        {
+            // Two hot balls beside the right end of the front row, 1.6 m apart, resting on the ground.
+            var balls = new GameObject(BallsRootName);
+            Undo.RegisterCreatedObjectUndo(balls, "Build hot balls");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(balls, scene);
+            var ballMat = AssetDatabase.LoadAssetAtPath<Material>(HotBallMaterial);
+            if (ballMat == null) Debug.LogWarning($"ThermalBoxes: {HotBallMaterial} not found - hot balls use the default material.");
+            for (int b = 0; b < 2; b++)
+            {
+                Vector3 probe = frontCentre + right * (7.5f + 1.6f * b) + fwd * (1.5f * b);
+                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                go.name = $"HotBall_{b + 1:00}_{HotBallC:0}C";
+                go.transform.SetParent(balls.transform, false);
+                go.transform.localScale = Vector3.one * HotBallDiameter;
+                go.transform.position = new Vector3(probe.x, GroundY(probe) + HotBallDiameter * 0.5f, probe.z);
+                if (ballMat != null) go.GetComponent<MeshRenderer>().sharedMaterial = ballMat;
+
+                var so = new SerializedObject(go.AddComponent<MaterialTag>());
+                so.FindProperty("_segmentationColor").colorValue = new Color(0.55f, 0.55f, 0.55f);
+                so.FindProperty("_nirPreset").enumValueIndex = 0;
+                so.FindProperty("_nirReflectance").floatValue = 0.15f;
+                so.FindProperty("_thermalPreset").enumValueIndex = 0;
+                so.FindProperty("_thermalTemperatureC").floatValue = HotBallC;
+                so.FindProperty("_thermalEmissivity").floatValue = 0.95f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        Debug.Log($"ThermalBoxes: built {Boxes.Length} boxes{(withBalls ? " and 2 hot balls" : "")} at {frontCentre} " +
+                  $"facing {yawDeg:0} deg in '{scene.name}' (scene is modified, not saved).");
+    }
+
+    /// <summary>
+    /// Height of the surface under a point. The ray starts 5 km up because terrain colliders are
+    /// one-sided (a ray from underground finds nothing) and some maps sit far from y = 0.
+    /// </summary>
+    private static float GroundY(Vector3 p)
+    {
+        var start = new Vector3(p.x, 5000f, p.z);
+        return Physics.Raycast(start, Vector3.down, out RaycastHit hit, 20000f) ? hit.point.y : p.y;
     }
 
     private static Material MakeMaterial(int i)

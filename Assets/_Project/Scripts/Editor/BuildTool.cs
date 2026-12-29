@@ -47,6 +47,12 @@ public static class BuildTool
 
         Directory.CreateDirectory(folder);
 
+        // Ros2ForUnity's post-build step copies this file with no overwrite and throws when it is
+        // already there - so rebuilding into an existing folder failed the whole build.
+        string ros2Metadata = Path.Combine(folder, product + "_Data", "metadata_ros2_for_unity.xml");
+        if (File.Exists(ros2Metadata))
+            File.Delete(ros2Metadata);
+
         var options = new BuildPlayerOptions
         {
             scenes = scenes,

@@ -40,6 +40,7 @@ public class DriverLabel : MonoBehaviour
 
     private void OnGUI()
     {
+        UiScale.Apply();
         if (_vehicle == null) return;
         if (SimulationMode.Instance != null && SimulationMode.Instance.IsReplayMode) { Bottom = 10f; return; }
 
@@ -76,10 +77,13 @@ public class DriverLabel : MonoBehaviour
         switch (ArduPilotBridge.State)
         {
             case ArduPilotBridge.Control.Driving:
-                text = Paint("ARDUPILOT IS DRIVING", "#60ff60");
+                text = Paint("ARDUPILOT IS DRIVING", "#60ff60") + "   <size=16>F6 to drive yourself</size>";
                 colour = new Color(0.38f, 1f, 0.38f); return;
+            case ArduPilotBridge.Control.Manual:
+                text = Paint("YOU ARE DRIVING", "#ffffff") + "   <size=16>keyboard - ArduPilot standing by, F6 hands back</size>";
+                colour = new Color(0.35f, 0.65f, 1f); return;
             case ArduPilotBridge.Control.HoldingOperator:
-                text = Paint("ARDUPILOT IN CONTROL", "#ffb040") + "   <size=16>holding - press F7 to let it drive</size>";
+                text = Paint("ARDUPILOT IN CONTROL", "#ffb040") + "   <size=16>holding - F7 lets it drive, F6 to drive yourself</size>";
                 colour = new Color(1f, 0.69f, 0.25f); return;
             case ArduPilotBridge.Control.HoldingDisarmed:
                 text = Paint("ARDUPILOT IN CONTROL", "#ffb040") + "   <size=16>holding - ArduPilot is disarmed</size>";
@@ -99,7 +103,8 @@ public class DriverLabel : MonoBehaviour
         }
 
         text = Paint("YOU ARE DRIVING", "#ffffff") + "   <size=16>keyboard" +
-               (ArduPilotBridge.State == ArduPilotBridge.Control.Listening ? " - ArduPilot not connected" : "") + "</size>";
+               (ArduPilotBridge.State == ArduPilotBridge.Control.Listening ? " - ArduPilot not connected"
+                : ArduPilotBridge.State == ArduPilotBridge.Control.Off ? " - F6 starts ArduPilot" : "") + "</size>";
         colour = new Color(0.35f, 0.65f, 1f);
     }
 

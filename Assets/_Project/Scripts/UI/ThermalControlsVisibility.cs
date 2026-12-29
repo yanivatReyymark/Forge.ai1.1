@@ -54,10 +54,25 @@ public class ThermalControlsVisibility : MonoBehaviour
     private void Find()
     {
         if (_atmosphere == null)
-            _atmosphere = FindFirstObjectByType<AtmosphereTemperatureBarUI>(FindObjectsInactive.Include);
+            _atmosphere = FindLive<AtmosphereTemperatureBarUI>();
 
         if (_boxes == null)
-            _boxes = FindFirstObjectByType<BoxesTemperatureBarUI>(FindObjectsInactive.Include);
+            _boxes = FindLive<BoxesTemperatureBarUI>();
+    }
+
+    /// <summary>
+    /// The lobby's slider, not a map's. GivatNili110926 still carries its own HUD copy under its
+    /// switched-off "[standalone] Canvas"; picking that one would toggle an object no-one can see.
+    /// </summary>
+    private static T FindLive<T>() where T : Component
+    {
+        T fallback = null;
+        foreach (var s in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (!s.transform.root.name.StartsWith("[standalone] ")) return s;
+            fallback ??= s;
+        }
+        return fallback;
     }
 
     private void Apply(SimulationCamera maximized)

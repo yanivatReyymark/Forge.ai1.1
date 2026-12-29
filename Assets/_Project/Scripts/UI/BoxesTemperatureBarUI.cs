@@ -53,7 +53,9 @@ public class BoxesTemperatureBarUI : MonoBehaviour
 
     private void OnChanged(float value)
     {
-        if (_boxes.Count == 0)
+        // The slider lives in the lobby and outlives maps: collect lazily (no map at Start) and again
+        // once a map switch has destroyed the boxes it held.
+        if (_boxes.Count == 0 || _boxes[0].Tag == null)
             Collect();
 
         float offset = Mathf.Round(value) * _stepC;

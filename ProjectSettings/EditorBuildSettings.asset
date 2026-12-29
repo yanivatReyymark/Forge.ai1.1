@@ -17,12 +17,15 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Taiwan-1.14.0.unity
     guid: ca230899854bbdc4f92a76245df288c0
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Isfaia.unity
     guid: 905296b84680aec4db6e2b9bb460836a
   - enabled: 0
     path: Assets/Scenes/GivatNili110926.unity
     guid: e571dabf77047634aab7d52604088ae1
+  - enabled: 1
+    path: Assets/Scenes/IsfaiaFull.unity
+    guid: bb214a08caf60974bbdbbbdbadc67c58
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: 506af156255b1564eb4b3c1c65b4ef25, type: 2}
