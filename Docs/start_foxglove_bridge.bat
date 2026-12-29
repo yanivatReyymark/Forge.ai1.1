@@ -12,6 +12,13 @@ if not exist "%ENVDIR%\Library\lib\foxglove_bridge\foxglove_bridge.exe" (
   pause
   exit /b 1
 )
+netstat -ano -p tcp | findstr /c:"127.0.0.1:8765 " | findstr /i "LISTENING" >nul
+if not errorlevel 1 (
+  echo The bridge is already running in another window, or another program is using port 8765.
+  echo Nothing to start: in Foxglove, connect to ws://localhost:8765
+  pause
+  exit /b 0
+)
 set "CONDA=%CONDA_EXE%"
 if not defined CONDA for %%d in ("C:\Anaconda" "%USERPROFILE%\anaconda3" "%USERPROFILE%\miniconda3" "%USERPROFILE%\miniforge3" "C:\ProgramData\anaconda3" "C:\ProgramData\miniconda3" "C:\ProgramData\miniforge3") do if exist "%%~d\Scripts\conda.exe" if not defined CONDA set "CONDA=%%~d\Scripts\conda.exe"
 if not defined CONDA (
