@@ -14,6 +14,7 @@
 #     FoxgloveBridge\   ROS 2 -> Foxglove, standalone (built by make_foxglove_bridge.py)
 #     MissionPlanner\   only with -IncludeMissionPlanner
 #     Docs\             operator guide, sample mission, Foxglove layout, VeloView calibration,
+#                       offline Isfiya map for QGC (built by make_qgc_map.py),
 #                       README.txt, NOTICE.txt (licences and sources)
 #
 # Forge finds SITL\, QGC\ and MissionPlanner\ beside its own folder by itself (SitlConfig), so the
@@ -79,6 +80,8 @@ if (-not (Test-Path (Join-Path $BridgeFolder 'bin\foxglove_bridge.exe'))) { $mis
 foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge_LiDAR_VeloView.xml', 'Forge.ai_Installation_Guide_he.docx', 'package_foxglove_bridge.bat') {
     if (-not (Test-Path (Join-Path $here $doc))) { $missing += "Docs: no $doc in $here" }
 }
+$qgcMap = Join-Path $project 'Build\QgcMap\isfiya.qgctiledb'
+if (-not (Test-Path $qgcMap)) { $missing += "QGC map: no $qgcMap (run Docs\make_qgc_map.py)" }
 if ($IncludeMissionPlanner -and -not (Test-Path (Join-Path $MissionPlannerFolder 'MissionPlanner.exe'))) { $missing += "Mission Planner: not found in $MissionPlannerFolder" }
 
 # ---- what is copied from each part -----------------------------------------------------------
@@ -162,6 +165,7 @@ New-Item -ItemType Directory -Path $docs | Out-Null
 Copy-Item (Join-Path $here 'isfiya_street.waypoints') -Destination $docs
 Copy-Item (Join-Path $here 'forge_foxglove_layout.json') -Destination $docs
 Copy-Item (Join-Path $here 'Forge_LiDAR_VeloView.xml') -Destination $docs
+Copy-Item $qgcMap -Destination $docs
 Get-ChildItem $here -File -Filter 'Forge.ai_Operator_Guide*.docx' | Copy-Item -Destination $docs
 Copy-Item (Join-Path $here 'Forge.ai_Installation_Guide_he.docx') -Destination $OutDir
 # One launcher in the root and the same file inside FoxgloveBridge\: it finds its folder from either.
@@ -205,6 +209,13 @@ Running a mission in QGroundControl:
   Without an uploaded mission, Auto is refused ("MAV_CMD_DO_SET_MODE command failed").
   To run it again: Hold, then Mission.
 
+Aerial map of Isfiya in QGroundControl (once, works offline):
+  Q icon > Application Settings > Maps:
+  1. Import Map Tiles > Import > Append to existing sets > Docs\isfiya.qgctiledb
+  2. Custom Map URL > Server URL:  http://127.0.0.1:18764/{z}/{x}/{y}.png
+     (nothing listens there; QGC only shows this layer when the field is not empty)
+  3. Provider: CustomURL, Type: Custom
+
 LiDAR in VeloView:
   Forge sends Velodyne HDL-32 packets to UDP 2368 on this computer.
   Run "Start VeloView.bat" > File > Open > Sensor Stream. In the calibration list add
@@ -235,6 +246,7 @@ Mission Planner (MissionPlanner\, if present)   GPL v3   source: https://github.
 Foxglove bridge (FoxgloveBridge\)    MIT          source: https://github.com/foxglove/foxglove-sdk
 ROS 2 Humble, Fast DDS (FoxgloveBridge\, Forge\)   Apache 2.0   source: https://github.com/ros2
                                      every package and licence: FoxgloveBridge\LICENSES.txt
+Isfiya map and aerial image (Forge\, Docs\isfiya.qgctiledb)   source data: Realscape
 Cygwin runtime (SITL\*.dll)          LGPL v3      source: https://cygwin.com
 
 Each program's own licence files are in its folder. The GPL components are redistributed
