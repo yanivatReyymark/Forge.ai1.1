@@ -81,7 +81,7 @@ foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge
     if (-not (Test-Path (Join-Path $here $doc))) { $missing += "Docs: no $doc in $here" }
 }
 $qgcMap = Join-Path $project 'Build\QgcMap\isfiya.qgctiledb'
-if (-not (Test-Path $qgcMap)) { $missing += "QGC map: no $qgcMap (run Docs\make_qgc_map.py)" }
+if (-not (Test-Path $qgcMap)) { $missing += "QGC map: no $qgcMap (run Docs\make_qgc_map.py with isfaia_ortho.png)" }
 if ($IncludeMissionPlanner -and -not (Test-Path (Join-Path $MissionPlannerFolder 'MissionPlanner.exe'))) { $missing += "Mission Planner: not found in $MissionPlannerFolder" }
 
 # ---- what is copied from each part -----------------------------------------------------------
@@ -215,6 +215,7 @@ Aerial map of Isfiya in QGroundControl (once, works offline):
   2. Custom Map URL > Server URL:  http://127.0.0.1:18764/{z}/{x}/{y}.png
      (nothing listens there; QGC only shows this layer when the field is not empty)
   3. Provider: CustomURL, Type: Custom
+  If an earlier version of this map was imported before, choose Replace existing sets in step 1.
 
 LiDAR in VeloView:
   Forge sends Velodyne HDL-32 packets to UDP 2368 on this computer.
