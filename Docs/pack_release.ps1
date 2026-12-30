@@ -6,7 +6,8 @@
 # Layout produced:
 #   Forge.ai_Package_v<version>\
 #     Start Forge.bat, Start Foxglove Bridge.bat, Start VeloView.bat
-#     Forge.ai_Installation_Guide_he.docx
+#     Forge.ai_User_Guide_he.pdf    the guide the USER GUIDE button / F1 in Forge opens
+#     Forge.ai_Installation_Guide_he.docx   the same guide, editable
 #     Forge\            the Forge build (exe, data, config.json, forge_rover.param)
 #     SITL\             ArduRover.exe + its DLLs + default_params\
 #     QGC\              QGroundControl (bin\QGroundControl.exe)
@@ -77,7 +78,7 @@ if (-not (Test-Path (Join-Path $SitlFolder 'ArduRover.exe'))) { $missing += "SIT
 if (-not (Test-Path (Join-Path $QgcFolder 'bin\QGroundControl.exe'))) { $missing += "QGC: no bin\QGroundControl.exe in $QgcFolder (pass -QgcFolder)" }
 if (-not $VeloViewFolder -or -not (Test-Path (Join-Path $VeloViewFolder 'bin\VeloView.exe'))) { $missing += "VeloView: not found under C:\Program Files (pass -VeloViewFolder)" }
 if (-not (Test-Path (Join-Path $BridgeFolder 'bin\foxglove_bridge.exe'))) { $missing += "FoxgloveBridge: no bin\foxglove_bridge.exe in $BridgeFolder (run Docs\make_foxglove_bridge.py, or pass -BridgeFolder)" }
-foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge_LiDAR_VeloView.xml', 'Forge.ai_Installation_Guide_he.docx', 'package_foxglove_bridge.bat') {
+foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge_LiDAR_VeloView.xml', 'Forge.ai_Installation_Guide_he.docx', 'Forge.ai_User_Guide_he.pdf', 'package_foxglove_bridge.bat') {
     if (-not (Test-Path (Join-Path $here $doc))) { $missing += "Docs: no $doc in $here" }
 }
 $qgcMap = Join-Path $project 'Build\QgcMap\isfiya.qgctiledb'
@@ -168,6 +169,8 @@ Copy-Item (Join-Path $here 'Forge_LiDAR_VeloView.xml') -Destination $docs
 Copy-Item $qgcMap -Destination $docs
 Get-ChildItem $here -File -Filter 'Forge.ai_Operator_Guide*.docx' | Copy-Item -Destination $docs
 Copy-Item (Join-Path $here 'Forge.ai_Installation_Guide_he.docx') -Destination $OutDir
+# UserGuideButton looks here first, so the package always opens this copy.
+Copy-Item (Join-Path $here 'Forge.ai_User_Guide_he.pdf') -Destination $OutDir
 # One launcher in the root and the same file inside FoxgloveBridge\: it finds its folder from either.
 Copy-Item (Join-Path $here 'package_foxglove_bridge.bat') -Destination (Join-Path $OutDir 'Start Foxglove Bridge.bat')
 
@@ -189,7 +192,8 @@ Forge.ai v$version - user package
 
 Requirements: Windows 10/11 64-bit, a DirectX 12 GPU (NVIDIA RTX recommended), ~$([math]::Ceiling($total / 1GB) + 2) GB free disk.
 
-Full instructions (Hebrew): Forge.ai_Installation_Guide_he.docx in the package folder.
+Full instructions (Hebrew): Forge.ai_User_Guide_he.pdf in the package folder, or the USER GUIDE
+button / F1 inside Forge.
 
 Start:   double-click "Start Forge.bat".
 Lobby:   choose the map, the vehicle and the ARDUPILOT mode (OFF / MISSION PLANNER / QGC / MP + QGC /
@@ -201,6 +205,7 @@ Keys while driving:
   F6        switch the driver: ArduPilot <-> you. With ArduPilot OFF in the lobby, F6 starts it.
   F7        allow / inhibit ArduPilot driving
   F8        ROS 2 panel
+  F1        open the user guide
   T         teleport (click in the view)
 
 Running a mission in QGroundControl:

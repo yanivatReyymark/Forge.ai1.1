@@ -572,6 +572,11 @@ public class NetworkUIController : MonoBehaviour
         ros2Label.alignment = TMPro.TextAlignmentOptions.MidlineRight;
         ros2Label.richText = true;
         ros2Label.raycastTarget = true;
+        // Same as the ArduPilot label below: shrink to fit rather than wrap ON to a second line.
+        ros2Label.enableAutoSizing = true;
+        ros2Label.fontSizeMax = ros2Label.fontSize;
+        ros2Label.fontSizeMin = Mathf.Max(8f, ros2Label.fontSize * 0.55f);
+        ros2Label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
 
         var button = clone.AddComponent<UnityEngine.UI.Button>();
         button.targetGraphic = ros2Label;

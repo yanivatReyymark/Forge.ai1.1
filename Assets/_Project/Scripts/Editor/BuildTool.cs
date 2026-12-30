@@ -82,6 +82,13 @@ public static class BuildTool
             if (File.Exists(paramSource))
                 File.Copy(paramSource, Path.Combine(folder, "forge_rover.param"), true);
 
+            // The PDF the USER GUIDE button opens (UserGuideButton).
+            string guide = Path.Combine("Docs", UserGuideButton.FileName);
+            if (File.Exists(guide))
+                File.Copy(guide, Path.Combine(folder, UserGuideButton.FileName), true);
+            else
+                Debug.LogWarning($"[BuildTool] {guide} not found - the USER GUIDE button will have nothing to open.");
+
             Debug.Log($"[BuildTool] Built {exePath} " +
                       $"({summary.totalSize / (1024f * 1024f):F1} MB, {summary.totalTime:mm\\:ss}). " +
                       $"Scenes: {string.Join(", ", scenes.Select(Path.GetFileNameWithoutExtension))}");
