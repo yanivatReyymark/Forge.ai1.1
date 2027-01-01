@@ -89,6 +89,10 @@ public static class BuildTool
             else
                 Debug.LogWarning($"[BuildTool] {guide} not found - the USER GUIDE button will have nothing to open.");
 
+            // What the VELOVIEW button hands to VeloView (ViewerLauncher).
+            foreach (string name in new[] { "forge_veloview.py", "Forge_LiDAR_VeloView.xml" })
+                File.Copy(Path.Combine("Docs", name), Path.Combine(folder, name), true);
+
             Debug.Log($"[BuildTool] Built {exePath} " +
                       $"({summary.totalSize / (1024f * 1024f):F1} MB, {summary.totalTime:mm\\:ss}). " +
                       $"Scenes: {string.Join(", ", scenes.Select(Path.GetFileNameWithoutExtension))}");

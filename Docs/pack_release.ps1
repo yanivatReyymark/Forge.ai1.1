@@ -78,7 +78,7 @@ if (-not (Test-Path (Join-Path $SitlFolder 'ArduRover.exe'))) { $missing += "SIT
 if (-not (Test-Path (Join-Path $QgcFolder 'bin\QGroundControl.exe'))) { $missing += "QGC: no bin\QGroundControl.exe in $QgcFolder (pass -QgcFolder)" }
 if (-not $VeloViewFolder -or -not (Test-Path (Join-Path $VeloViewFolder 'bin\VeloView.exe'))) { $missing += "VeloView: not found under C:\Program Files (pass -VeloViewFolder)" }
 if (-not (Test-Path (Join-Path $BridgeFolder 'bin\foxglove_bridge.exe'))) { $missing += "FoxgloveBridge: no bin\foxglove_bridge.exe in $BridgeFolder (run Docs\make_foxglove_bridge.py, or pass -BridgeFolder)" }
-foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge_LiDAR_VeloView.xml', 'Forge.ai_Installation_Guide_he.docx', 'Forge.ai_User_Guide_he.pdf', 'package_foxglove_bridge.bat') {
+foreach ($doc in 'isfiya_street.waypoints', 'forge_foxglove_layout.json', 'Forge_LiDAR_VeloView.xml', 'forge_veloview.py', 'Forge.ai_Installation_Guide_he.docx', 'Forge.ai_User_Guide_he.pdf', 'package_foxglove_bridge.bat') {
     if (-not (Test-Path (Join-Path $here $doc))) { $missing += "Docs: no $doc in $here" }
 }
 $qgcMap = Join-Path $project 'Build\QgcMap\isfiya.qgctiledb'
@@ -166,6 +166,7 @@ New-Item -ItemType Directory -Path $docs | Out-Null
 Copy-Item (Join-Path $here 'isfiya_street.waypoints') -Destination $docs
 Copy-Item (Join-Path $here 'forge_foxglove_layout.json') -Destination $docs
 Copy-Item (Join-Path $here 'Forge_LiDAR_VeloView.xml') -Destination $docs
+Copy-Item (Join-Path $here 'forge_veloview.py') -Destination $docs
 Copy-Item $qgcMap -Destination $docs
 Get-ChildItem $here -File -Filter 'Forge.ai_Operator_Guide*.docx' | Copy-Item -Destination $docs
 Copy-Item (Join-Path $here 'Forge.ai_Installation_Guide_he.docx') -Destination $OutDir
@@ -182,8 +183,9 @@ start "" "%~dp0Forge\Forge.ai.exe"
 
 @"
 @echo off
-rem LiDAR viewer. Open the stream with the calibration file Docs\Forge_LiDAR_VeloView.xml.
-start "" "%~dp0VeloView\bin\VeloView.exe"
+rem LiDAR viewer, opened on Forge's live stream with Forge's calibration. Same as the VELOVIEW button.
+set "FORGE_VELOVIEW_CALIBRATION=%~dp0Docs\Forge_LiDAR_VeloView.xml"
+start "" "%~dp0VeloView\bin\VeloView.exe" "--script=%~dp0Docs\forge_veloview.py"
 "@ | Set-Content -Path (Join-Path $OutDir 'Start VeloView.bat') -Encoding ASCII
 
 @"
@@ -223,16 +225,18 @@ Aerial map of Isfiya in QGroundControl (once, works offline):
   If an earlier version of this map was imported before, choose Replace existing sets in step 1.
 
 LiDAR in VeloView:
-  Forge sends Velodyne HDL-32 packets to UDP 2368 on this computer.
-  Run "Start VeloView.bat" > File > Open > Sensor Stream. In the calibration list add
-  Docs\Forge_LiDAR_VeloView.xml and select it. The simulated unit covers 120 degrees ahead and
-  -20..+20 degrees vertically; the stock HDL-32 entry shows the heights at the wrong angles.
+  Forge sends Velodyne VLS-128 packets to UDP 2368 on this computer.
+  Press VELOVIEW in Forge (or run "Start VeloView.bat"): it opens on the live stream with Forge's
+  calibration. By hand: File > Open > Sensor Stream, add Docs\Forge_LiDAR_VeloView.xml to the
+  calibration list and select it. The simulated unit covers 120 degrees ahead and -20..+20 degrees
+  vertically; any other calibration shows wrong heights and distances.
 
 ROS 2 sensors in Foxglove:
   1. Install Foxglove once from https://foxglove.dev/download (free account, internet needed).
   2. Lobby: ROS 2 OUTPUT must be ON (it is by default). Launch.
-  3. Run "Start Foxglove Bridge.bat" and leave its window open.
-  4. Foxglove: Open connection > Foxglove WebSocket > ws://localhost:8765
+  3. Press FOXGLOVE in Forge: it starts the bridge and opens Foxglove connected to it.
+  4. By hand instead: run "Start Foxglove Bridge.bat", leave its window open, and in Foxglove
+     Open connection > Foxglove WebSocket > ws://localhost:8765
   5. Once: Layouts > Import from file > Docs\forge_foxglove_layout.json
   Topics: /imu/data  /lidar/points  /gps/fix  /tf
   A schema error on /wheel_odom is expected (Forge's own message type); only that topic is skipped.

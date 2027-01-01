@@ -144,7 +144,7 @@ PlayerSettings:
   loadStoreDebugModeEnabled: 0
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
-  bundleVersion: 0.10
+  bundleVersion: 0.11
   preloadedAssets:
   - {fileID: 11400000, guid: 506af156255b1564eb4b3c1c65b4ef25, type: 2}
   metroInputSource: 0
