@@ -8,6 +8,7 @@ Forge.ai — Unity 6 simulation framework for autonomous vehicle research, produ
 - **Working Scene**: `Assets/Scenes/GivatNili060826.unity` (`_Project/Scenes/Simulation.unity` is the older placeholder environment)
 - **Build**: `Tools > Build > Build Windows (versioned folder)` → `Build/Forge.ai_v<version>/Forge.ai.exe`
 - **Version**: one source only — Project Settings > Player > Version (`bundleVersion`). `BuildVersionUI` reads `Application.version` for both the HUD and the entry screen, and `BuildTool` stamps it onto the build folder. Never hard-code a version string.
+- **Releases**: every release is a version, and git and the app carry the same number. Before building: bump `bundleVersion` (`0.10` -> `0.11` -> ...), put the new number in the two guides (cover and footer of `Forge.ai_Installation_Guide_he.docx`, then re-export the PDF; subtitle of the operator guide), and commit as `v0.11: <what changed>`. Build, then tag the commit that was built: `git tag -a v0.11 -m "Forge.ai 0.11"`. Never move a tag - a fix after a release is the next version. `v0.10` is the first tag.
 
 **Product identity**: `productName` is `Forge.ai` and `companyName` is `Reyymark`. Both are deliberately **fixed** — together they form the persistent data path (`AppData/LocalLow/Reyymark/Forge.ai`) that holds PlayerPrefs, including the operator's `SensorLoggingConfig` recording toggle and rate. Putting a version number into either would hand every release an empty settings folder and silently reset those. The version belongs on the build *folder*, which is what `BuildTool` does.
 
